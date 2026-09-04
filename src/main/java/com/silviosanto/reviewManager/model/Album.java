@@ -38,7 +38,7 @@ public class Album {
     @JoinColumn(name = "genere_id")
     private Genre genre;
 
-    private String formatoPossesso;
+    private String ownedFormat;
 
     public String getUrlCover() {
         return urlCover;
@@ -88,15 +88,15 @@ public class Album {
         this.genre = genre;
     }
 
-    public String getFormatoPossesso() {
-        return formatoPossesso;
+    public String getOwnedFormat() {
+        return ownedFormat;
     }
 
     public Long getId() {
         return id;
     }
 
-    public void setFormatoPossesso(String formatoPossesso) {
-        this.formatoPossesso = formatoPossesso;
+    public void setOwnedFormat(String ownedFormat) {
+        this.ownedFormat = ownedFormat;
     }
 }

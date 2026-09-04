@@ -1,9 +1,11 @@
 package com.silviosanto.reviewManager.service;
 
+import com.silviosanto.reviewManager.dto.AlbumRequestDto;
 import com.silviosanto.reviewManager.model.Album;
 import com.silviosanto.reviewManager.model.Genre;
 import com.silviosanto.reviewManager.repository.AlbumRepository;
 import com.silviosanto.reviewManager.repository.GenreRepository;
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -36,4 +38,22 @@ public class AlbumService {
     }
 
 
+    public Album saveAlbumFromDto(@Valid AlbumRequestDto dto) {
+
+        if (dto == null) {
+            throw new IllegalArgumentException("DTO cannot be null");
+        }
+
+        Genre genre = null;
+        if (dto.genreName() != null && !dto.genreName().isBlank()) {
+            genre = genreRepository.findByNameIgnoreCase(dto.genreName().trim())
+                    .orElseGet(() -> {
+                        Genre newGenre = new Genre();
+                        newGenre.setName(dto.genreName().trim());
+                        return genreRepository.save(newGenre);
+                    });
+        }
+
+        Album album = dto.toEntity(genre);
+        return albumRepository.save(album);    }
 }

@@ -1,6 +1,8 @@
 package com.silviosanto.reviewManager.controller;
 
+import com.silviosanto.reviewManager.dto.AlbumRequestDto;
 import com.silviosanto.reviewManager.model.Album;
+import com.silviosanto.reviewManager.model.Genre;
 import com.silviosanto.reviewManager.service.AlbumService;
 import org.junit.jupiter.api.MediaType;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.Mockito.*;
@@ -58,50 +61,89 @@ class AlbumControllerTest {
 
     @Test
     void testCreateAlbumWithValidDataReturnsCreated() throws Exception {
-        Album albumInput = new Album();
-        albumInput.setAlbumName("Souvlaki");
-        albumInput.setArtistName("Slowdive");
-        albumInput.setMark(8.5);
+        AlbumRequestDto requestDto = new AlbumRequestDto(
+                "Souvlaki",
+                "Slowdive",
+                LocalDate.of(1993, 5, 17),
+                8.5,
+                null,
+                "Shoegaze",
+                "Vinyl"
+        );
 
-        when(albumService.saveAlbum(any(Album.class)))
-                .thenReturn(albumInput);
+        Genre genre = new Genre();
+        genre.setName("Shoegaze");
+        Album savedAlbum = requestDto.toEntity(genre);
 
-        mockMvc.perform(
-                post("/api/albums")
-                        .contentType(String.valueOf(MediaType.APPLICATION_JSON))
-                        .content(objectMapper.writeValueAsString(albumInput))
-
-        ).andExpect(status().isCreated());
-
-        verify(albumService, times(1)).saveAlbum(any(Album.class));
-    }
-
-    @Test
-    void testCreaAlbum_WithMissingNames_ReturnsBadRequest() throws Exception {
-        Album albumInput = new Album();
-        albumInput.setMark(8.0);
+        when(albumService.saveAlbumFromDto(any(AlbumRequestDto.class)))
+                .thenReturn(savedAlbum);
 
         mockMvc.perform(post("/api/albums")
                         .contentType(String.valueOf(MediaType.APPLICATION_JSON))
-                        .content(objectMapper.writeValueAsString(albumInput)))
-                .andExpect(status().isBadRequest());
+                        .content(objectMapper.writeValueAsString(requestDto)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.albumName").value("Souvlaki"))
+                .andExpect(jsonPath("$.artistName").value("Slowdive"))
+                .andExpect(jsonPath("$.genreName").value("Shoegaze"))
+                .andExpect(jsonPath("$.ownedFormat").value("Vinyl"));
 
-        verify(albumService, never()).saveAlbum(any(Album.class));
+        verify(albumService, times(1)).saveAlbumFromDto(any(AlbumRequestDto.class));
     }
 
     @Test
-    void testCreaAlbum_WithMarkAboveLimit_ReturnsBadRequest() throws Exception {
-        Album albumInput = new Album();
-        albumInput.setAlbumName("Ride the Lightning");
-        albumInput.setArtistName("Metallica");
-        albumInput.setMark(12.0); // Viola @Max(10)
+    void testCreaAlbumWithMissingNamesReturnsBadRequest() throws Exception {
+        AlbumRequestDto invalidDto = new AlbumRequestDto(
+                "", // viola @NotBlank
+                "", // viola @NotBlank
+                null,
+                8.0,
+                null,
+                null,
+                null
+        );
 
         mockMvc.perform(post("/api/albums")
                         .contentType(String.valueOf(MediaType.APPLICATION_JSON))
-                        .content(objectMapper.writeValueAsString(albumInput)))
+                        .content(objectMapper.writeValueAsString(invalidDto)))
                 .andExpect(status().isBadRequest());
 
-        verify(albumService, never()).saveAlbum(any(Album.class));
+        verify(albumService, never()).saveAlbumFromDto(any(AlbumRequestDto.class));
     }
 
+    @Test
+    void testCreateAlbumWithMarkAboveLimitReturnsBadRequest() throws Exception {
+        AlbumRequestDto invalidDto = new AlbumRequestDto(
+                "Ride the Lightning",
+                "Metallica",
+                null,
+                12.0, // Viola @Max(10) su AlbumRequestDto
+                null,
+                "Thrash Metal",
+                "Vinyl"
+        );
+
+        mockMvc.perform(post("/api/albums")
+                        .contentType(String.valueOf(MediaType.APPLICATION_JSON))
+                        .content(objectMapper.writeValueAsString(invalidDto)))
+                .andExpect(status().isBadRequest());
+
+        verify(albumService, never()).saveAlbumFromDto(any(AlbumRequestDto.class));
+    }
+    @Test
+    void testCreateAlbumWhenInputInvalidReturnsCustomErrorResponse() throws Exception {
+        AlbumRequestDto invalidAlbumDto =
+                new AlbumRequestDto(null,null,null,null,null,null,null);
+        // fields are not initialized
+
+        mockMvc.perform(post("/api/albums")
+                        .contentType(String.valueOf(MediaType.APPLICATION_JSON))
+                        .content(objectMapper.writeValueAsString(invalidAlbumDto)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Errore di validazione dei dati"))
+                .andExpect(jsonPath("$.errors.albumName").value("Il nome dell'album non può essere vuoto"))
+                .andExpect(jsonPath("$.errors.artistName").value("Il nome dell'artista non può essere vuoto"));
+
+        verify(albumService,never()).saveAlbumFromDto(any(AlbumRequestDto.class));
+    }
 }

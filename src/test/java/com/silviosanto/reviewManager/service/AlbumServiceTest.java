@@ -1,5 +1,6 @@
 package com.silviosanto.reviewManager.service;
 
+import com.silviosanto.reviewManager.dto.AlbumRequestDto;
 import com.silviosanto.reviewManager.model.Album;
 import com.silviosanto.reviewManager.model.Genre;
 import com.silviosanto.reviewManager.repository.AlbumRepository;
@@ -10,6 +11,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -29,37 +33,65 @@ class AlbumServiceTest {
 
     @Test
     public void testSaveAlbumWithNewGenre(){
-        Genre newGenre = new Genre();
-        newGenre.setName("Elettronica/Ambient");
-
-        Album albumInput = new Album();
-        albumInput.setAlbumName("Untrue");
-        albumInput.setArtistName("Burial");
-        albumInput.setGenre(newGenre);
+        AlbumRequestDto dto = new AlbumRequestDto(
+                "Untrue",
+                "Burial",
+                null,
+                9.0,
+                null,
+                "Dubstep",
+                "Vinyl"
+        );
 
         Genre savedGenre = new Genre();
         savedGenre.setId(1L);
-        savedGenre.setName("Elettronica/Ambient");
+        savedGenre.setName("Dubstep");
 
-        when(genreRepository.save(any(Genre.class)))
-                .thenReturn(savedGenre);
+        when(genreRepository.findByNameIgnoreCase("Dubstep")).thenReturn(Optional.empty());
+        when(genreRepository.save(any(Genre.class))).thenReturn(savedGenre);
+        when(albumRepository.save(any(Album.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        when(albumRepository.save(any(Album.class)))
-                .thenReturn(albumInput);
+        Album result = albumService.saveAlbumFromDto(dto);
 
-        albumService.saveAlbum(albumInput);
-
-        // Verifica che il repository dei generi sia stato chiamato per salvare il nuovo genere
-        verify(genreRepository, times(1)).save(newGenre);
-        // Verifica che il repository degli album sia stato chiamato
-        verify(albumRepository, times(1)).save(albumInput);
+        assertThat(result.getAlbumName()).isEqualTo("Untrue");
+        verify(genreRepository, times(1)).findByNameIgnoreCase("Dubstep");
+        verify(genreRepository, times(1)).save(any(Genre.class));
+        verify(albumRepository, times(1)).save(any(Album.class));
     }
 
     @Test
-    void testSaveAlbumWithNullAlbumThrowsIllegalArgumentException() {
-        assertThatThrownBy(() -> albumService.saveAlbum(null))
+    void testSaveAlbumFromDtoWhenGenreAlreadyExistsReusesExistingGenre() {
+        AlbumRequestDto dto = new AlbumRequestDto(
+                "Kind of Blue",
+                "Miles Davis",
+                null,
+                10.0,
+                null,
+                "Jazz",
+                "Vinyl"
+        );
+
+        Genre existingGenre = new Genre();
+        existingGenre.setId(5L);
+        existingGenre.setName("Jazz");
+
+        when(genreRepository.findByNameIgnoreCase("Jazz")).thenReturn(Optional.of(existingGenre));
+        when(albumRepository.save(any(Album.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Album result = albumService.saveAlbumFromDto(dto);
+
+        assertThat(result.getGenre()).isEqualTo(existingGenre);
+        verify(genreRepository, times(1)).findByNameIgnoreCase("Jazz");
+        verify(genreRepository, never()).save(any(Genre.class)); // Non deve duplicare il genere!
+        verify(albumRepository, times(1)).save(any(Album.class));
+    }
+
+
+    @Test
+    void testSaveAlbumWithNullAlbumDtoThrowsIllegalArgumentException() {
+        assertThatThrownBy(() -> albumService.saveAlbumFromDto(null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Album cannot be null");
+                .hasMessage("DTO cannot be null");
 
         verifyNoInteractions(albumRepository);
         verifyNoInteractions(genreRepository);

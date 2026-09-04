@@ -1,5 +1,7 @@
 package com.silviosanto.reviewManager.controller;
 
+import com.silviosanto.reviewManager.dto.AlbumRequestDto;
+import com.silviosanto.reviewManager.dto.AlbumResponseDto;
 import com.silviosanto.reviewManager.model.Album;
 import com.silviosanto.reviewManager.service.AlbumService;
 import jakarta.validation.Valid;
@@ -18,14 +20,20 @@ public class AlbumController {
     }
 
     @GetMapping
-    public List<Album> getAllAlbums(){
-        return albumService.getAllAlbums();
+    public List<AlbumResponseDto> getAllAlbums(){
+        return albumService
+                .getAllAlbums()
+                .stream()
+                .map(AlbumResponseDto::fromEntity)
+                .toList();
+
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Album createAlbum(@Valid @RequestBody Album album){
-        return albumService.saveAlbum(album);
+    public AlbumResponseDto createAlbum(@Valid @RequestBody AlbumRequestDto albumRequestDto){
+        Album savedAlbum = albumService.saveAlbumFromDto(albumRequestDto);
+        return AlbumResponseDto.fromEntity(savedAlbum);
     }
 
 }
