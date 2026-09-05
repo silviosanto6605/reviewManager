@@ -170,4 +170,52 @@ class AlbumControllerTest {
 
         verify(albumService, times(1)).deleteAlbum(id);
     }
+
+    @Test
+    void updateAlbumValidDtoReturnsOkAndUpdatedDto() throws Exception {
+        Long id = 1L;
+        AlbumRequestDto updateDto = new AlbumRequestDto(
+                "In Rainbows", "Radiohead", LocalDate.of(2007, 10, 10), 10.0, null, "Art Rock", "Vinyl"
+        );
+        AlbumResponseDto responseDto = new AlbumResponseDto(
+                id, "In Rainbows", "Radiohead", LocalDate.of(2007, 10, 10), 10.0, null, "Art Rock", "Vinyl"
+        );
+
+        when(albumService.updateAlbum(eq(id), any(AlbumRequestDto.class)))
+                .thenReturn(responseDto);
+
+        mockMvc.perform(put("/api/albums/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateDto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.albumName").value("In Rainbows"))
+                .andExpect(jsonPath("$.mark").value(10.0));
+
+        verify(albumService, times(1)).updateAlbum(eq(id), any(AlbumRequestDto.class));
+    }
+
+
+    @Test
+    void testUpdateAlbumWhenNotFoundReturnsExceptionAnd404() throws Exception {
+        Long id = 999L;
+        AlbumRequestDto updateDto = new AlbumRequestDto(
+                "Dummy", "Portishead", null, 9.0, null, null, null
+        );
+
+        when(albumService.updateAlbum(eq(id), any(AlbumRequestDto.class)))
+                .thenThrow(new ResourceNotFoundException("Album non trovato con id: " + id));
+
+
+        mockMvc.perform(
+                put("/api/albums/{id}",id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(updateDto)))
+                .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.message").value("Album non trovato con id: " + id));
+
+        verify(albumService, times(1)).updateAlbum(eq(id), any(AlbumRequestDto.class));
+
+    }
 }

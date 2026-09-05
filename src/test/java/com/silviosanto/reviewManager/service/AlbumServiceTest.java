@@ -144,4 +144,65 @@ class AlbumServiceTest {
     }
 
 
+    @Test
+    void testUpdateAlbumWhenExistsUpdatesAndReturnsDto(){
+        Long id = 1L;
+        Album existingAlbum = new Album();
+        existingAlbum.setAlbumName("Old Name");
+        existingAlbum.setArtistName("Old Artist");
+
+        AlbumRequestDto updateDto = new AlbumRequestDto(
+                "New Name", "New Artist", null, 9.5, null, "Shoegaze", "Vinyl"
+        );
+
+        Genre genre = new Genre();
+        genre.setName("Shoegaze");
+
+        when(albumRepository.findById(id))
+                .thenReturn(Optional.of(existingAlbum));
+
+        when(genreRepository.findByNameIgnoreCase("Shoegaze"))
+                .thenReturn(Optional.of(genre));
+
+        when(albumRepository.save(any(Album.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        AlbumResponseDto result = albumService.updateAlbum(id,updateDto);
+
+        assertThat(result.albumName()).isEqualTo("New Name");
+        assertThat(result.artistName()).isEqualTo("New Artist");
+        assertThat(result.genreName()).isEqualTo("Shoegaze");
+
+        verify(albumRepository, times(1)).findById(id);
+        verify(albumRepository, times(1)).save(existingAlbum);
+    }
+
+    @Test
+    void testUpdateAlbumWhenNotFoundThrowsResourceNotFoundException() {
+        Long id = 999L;
+        AlbumRequestDto updateDto = new AlbumRequestDto(
+                "Name", "Artist", null, 8.0, null, null, null
+        );
+
+        when(albumRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> albumService.updateAlbum(id, updateDto))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Album non trovato con id: " + id);
+
+        verify(albumRepository, times(1)).findById(id);
+        verify(albumRepository, never()).save(any(Album.class));
+    }
+
+
+    @Test
+    void testUpdateAlbumWhenDtoIsNullThrowsIllegalArgumentException() {
+        assertThatThrownBy(() -> albumService.updateAlbum(1L, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("DTO cannot be null");
+
+        verifyNoInteractions(albumRepository);
+    }
+
+
 }

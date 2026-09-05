@@ -145,5 +145,31 @@ class AlbumControllerIntegrationTest {
                 .andExpect(jsonPath("$.status").value(404));
     }
 
+    @Test
+    void testUpdateAlbumPersistsChangesInDatabase() throws Exception {
+        Album album = new Album();
+        album.setAlbumName("Original Title");
+        album.setArtistName("Original Artist");
+        album.setMark(6.0);
+        Album saved = albumRepository.save(album);
+
+        AlbumRequestDto updateDto = new AlbumRequestDto(
+                "Updated Title", "Updated Artist", LocalDate.of(2000, 1, 1), 9.0, null, "Electronic", "CD"
+        );
+
+        mockMvc.perform(put("/api/albums/{id}", saved.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateDto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.albumName").value("Updated Title"))
+                .andExpect(jsonPath("$.genreName").value("Electronic"));
+
+        Album reloaded = albumRepository.findById(saved.getId()).orElseThrow();
+        assertThat(reloaded.getAlbumName()).isEqualTo("Updated Title");
+        assertThat(reloaded.getArtistName()).isEqualTo("Updated Artist");
+        assertThat(reloaded.getMark()).isEqualTo(9.0);
+        assertThat(reloaded.getGenre().getName()).isEqualTo("Electronic");
+
+    }
 
 }

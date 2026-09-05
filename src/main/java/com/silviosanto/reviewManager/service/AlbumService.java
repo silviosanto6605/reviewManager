@@ -18,23 +18,22 @@ public class AlbumService {
     private final AlbumRepository albumRepository;
     private final GenreRepository genreRepository;
 
-
     public AlbumService(AlbumRepository albumRepository, GenreRepository genreRepository) {
         this.albumRepository = albumRepository;
         this.genreRepository = genreRepository;
     }
-    
-    public List<AlbumResponseDto> getAllAlbums(){
+
+    public List<AlbumResponseDto> getAllAlbums() {
         return albumRepository.findAll()
                 .stream()
                 .map(AlbumResponseDto::fromEntity)
                 .toList();
     }
 
-    public AlbumResponseDto getAlbumById(Long id){
+    public AlbumResponseDto getAlbumById(Long id) {
         return albumRepository.findById(id)
                 .map(AlbumResponseDto::fromEntity)
-                .orElseThrow(()-> new ResourceNotFoundException("Album non trovato con id: "+id));
+                .orElseThrow(() -> new ResourceNotFoundException("Album non trovato con id: " + id));
     }
 
     public void deleteAlbum(Long id) {
@@ -45,23 +44,47 @@ public class AlbumService {
     }
 
     public AlbumResponseDto saveAlbumFromDto(@Valid AlbumRequestDto dto) {
-
         if (dto == null) {
             throw new IllegalArgumentException("DTO cannot be null");
         }
 
-        Genre genre = null;
-        if (dto.genreName() != null && !dto.genreName().isBlank()) {
-            genre = genreRepository.findByNameIgnoreCase(dto.genreName().trim())
-                    .orElseGet(() -> {
-                        Genre newGenre = new Genre();
-                        newGenre.setName(dto.genreName().trim());
-                        return genreRepository.save(newGenre);
-                    });
-        }
-
+        Genre genre = resolveGenre(dto.genreName());
         Album album = dto.toEntity(genre);
         Album savedAlbum = albumRepository.save(album);
         return AlbumResponseDto.fromEntity(savedAlbum);
+    }
+
+    public AlbumResponseDto updateAlbum(Long id, @Valid AlbumRequestDto dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("DTO cannot be null");
+        }
+
+        Album album = albumRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Album non trovato con id: " + id));
+
+        Genre genre = resolveGenre(dto.genreName());
+
+        album.setAlbumName(dto.albumName());
+        album.setArtistName(dto.artistName());
+        album.setListenDate(dto.listenDate());
+        album.setMark(dto.mark());
+        album.setUrlCover(dto.urlCover());
+        album.setGenre(genre);
+        album.setOwnedFormat(dto.ownedFormat());
+
+        Album updatedAlbum = albumRepository.save(album);
+        return AlbumResponseDto.fromEntity(updatedAlbum);
+    }
+
+    private Genre resolveGenre(String genreName) {
+        if (genreName == null || genreName.isBlank())
+            throw new IllegalArgumentException("Genere non può essere nullo o vuoto!");
+
+        return genreRepository.findByNameIgnoreCase(genreName.trim())
+                .orElseGet(() -> {
+                    Genre newGenre = new Genre();
+                    newGenre.setName(genreName.trim());
+                    return genreRepository.save(newGenre);
+                });
     }
 }

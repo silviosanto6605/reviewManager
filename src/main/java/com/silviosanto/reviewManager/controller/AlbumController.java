@@ -41,5 +41,9 @@ public class AlbumController {
         albumService.deleteAlbum(id);
     }
 
+    @PutMapping("/{id}")
+    public AlbumResponseDto updateAlbum(@PathVariable Long id, @Valid @RequestBody AlbumRequestDto albumRequestDto) {
+        return albumService.updateAlbum(id, albumRequestDto);
+    }
 
 }
