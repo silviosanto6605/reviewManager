@@ -1,13 +1,13 @@
 package com.silviosanto.reviewManager.controller;
 
 import com.silviosanto.reviewManager.dto.AlbumRequestDto;
-import com.silviosanto.reviewManager.model.Album;
-import com.silviosanto.reviewManager.model.Genre;
+import com.silviosanto.reviewManager.dto.AlbumResponseDto;
+import com.silviosanto.reviewManager.exception.ResourceNotFoundException;
 import com.silviosanto.reviewManager.service.AlbumService;
-import org.junit.jupiter.api.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
@@ -15,9 +15,9 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,20 +33,12 @@ class AlbumControllerTest {
     @MockitoBean
     private AlbumService albumService;
 
-
     @Test
     void testGetAllAlbumsReturnsListAndStatusOk() throws Exception {
-        Album album1 = new Album();
-        album1.setAlbumName("Souvlaki");
-        album1.setArtistName("Slowdive");
+        AlbumResponseDto dto1 = new AlbumResponseDto(1L, "Souvlaki", "Slowdive", null, 9.0, null, "Shoegaze", "Vinyl");
+        AlbumResponseDto dto2 = new AlbumResponseDto(2L, "Untrue", "Burial", null, 8.5, null, "Dubstep", "CD");
 
-        Album album2 = new Album();
-        album2.setAlbumName("Untrue");
-        album2.setArtistName("Burial");
-
-        when(albumService.getAllAlbums())
-                .thenReturn(List.of(album1, album2));
-
+        when(albumService.getAllAlbums()).thenReturn(List.of(dto1, dto2));
 
         mockMvc.perform(get("/api/albums"))
                 .andExpect(status().isOk())
@@ -54,32 +46,22 @@ class AlbumControllerTest {
                 .andExpect(jsonPath("$[0].albumName").value("Souvlaki"))
                 .andExpect(jsonPath("$[1].albumName").value("Untrue"));
 
-        verify(albumService, times(1))
-                .getAllAlbums();
-
+        verify(albumService, times(1)).getAllAlbums();
     }
 
     @Test
     void testCreateAlbumWithValidDataReturnsCreated() throws Exception {
         AlbumRequestDto requestDto = new AlbumRequestDto(
-                "Souvlaki",
-                "Slowdive",
-                LocalDate.of(1993, 5, 17),
-                8.5,
-                null,
-                "Shoegaze",
-                "Vinyl"
+                "Souvlaki", "Slowdive", LocalDate.of(1993, 5, 17), 8.5, null, "Shoegaze", "Vinyl"
+        );
+        AlbumResponseDto responseDto = new AlbumResponseDto(
+                1L, "Souvlaki", "Slowdive", LocalDate.of(1993, 5, 17), 8.5, null, "Shoegaze", "Vinyl"
         );
 
-        Genre genre = new Genre();
-        genre.setName("Shoegaze");
-        Album savedAlbum = requestDto.toEntity(genre);
-
-        when(albumService.saveAlbumFromDto(any(AlbumRequestDto.class)))
-                .thenReturn(savedAlbum);
+        when(albumService.saveAlbumFromDto(any(AlbumRequestDto.class))).thenReturn(responseDto);
 
         mockMvc.perform(post("/api/albums")
-                        .contentType(String.valueOf(MediaType.APPLICATION_JSON))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDto)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.albumName").value("Souvlaki"))
@@ -91,19 +73,11 @@ class AlbumControllerTest {
     }
 
     @Test
-    void testCreaAlbumWithMissingNamesReturnsBadRequest() throws Exception {
-        AlbumRequestDto invalidDto = new AlbumRequestDto(
-                "", // viola @NotBlank
-                "", // viola @NotBlank
-                null,
-                8.0,
-                null,
-                null,
-                null
-        );
+    void testCreateAlbumWithMissingNamesReturnsBadRequest() throws Exception {
+        AlbumRequestDto invalidDto = new AlbumRequestDto("", "", null, 8.0, null, null, null);
 
         mockMvc.perform(post("/api/albums")
-                        .contentType(String.valueOf(MediaType.APPLICATION_JSON))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidDto)))
                 .andExpect(status().isBadRequest());
 
@@ -113,30 +87,23 @@ class AlbumControllerTest {
     @Test
     void testCreateAlbumWithMarkAboveLimitReturnsBadRequest() throws Exception {
         AlbumRequestDto invalidDto = new AlbumRequestDto(
-                "Ride the Lightning",
-                "Metallica",
-                null,
-                12.0, // Viola @Max(10) su AlbumRequestDto
-                null,
-                "Thrash Metal",
-                "Vinyl"
+                "Ride the Lightning", "Metallica", null, 12.0, null, "Thrash Metal", "Vinyl"
         );
 
         mockMvc.perform(post("/api/albums")
-                        .contentType(String.valueOf(MediaType.APPLICATION_JSON))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidDto)))
                 .andExpect(status().isBadRequest());
 
         verify(albumService, never()).saveAlbumFromDto(any(AlbumRequestDto.class));
     }
+
     @Test
     void testCreateAlbumWhenInputInvalidReturnsCustomErrorResponse() throws Exception {
-        AlbumRequestDto invalidAlbumDto =
-                new AlbumRequestDto(null,null,null,null,null,null,null);
-        // fields are not initialized
+        AlbumRequestDto invalidAlbumDto = new AlbumRequestDto(null, null, null, null, null, null, null);
 
         mockMvc.perform(post("/api/albums")
-                        .contentType(String.valueOf(MediaType.APPLICATION_JSON))
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidAlbumDto)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
@@ -144,6 +111,63 @@ class AlbumControllerTest {
                 .andExpect(jsonPath("$.errors.albumName").value("Il nome dell'album non può essere vuoto"))
                 .andExpect(jsonPath("$.errors.artistName").value("Il nome dell'artista non può essere vuoto"));
 
-        verify(albumService,never()).saveAlbumFromDto(any(AlbumRequestDto.class));
+        verify(albumService, never()).saveAlbumFromDto(any(AlbumRequestDto.class));
+    }
+
+    @Test
+    void getAlbumByIdWhenExistsReturnOkAndDto() throws Exception {
+        Long id = 1L;
+        AlbumResponseDto responseDto = new AlbumResponseDto(
+                id, "Dummy", "Portishead", null, 9.0, null, "Trip Hop", "CD"
+        );
+
+        when(albumService.getAlbumById(id)).thenReturn(responseDto);
+
+        mockMvc.perform(get("/api/albums/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.albumName").value("Dummy"))
+                .andExpect(jsonPath("$.artistName").value("Portishead"))
+                .andExpect(jsonPath("$.ownedFormat").value("CD"));
+
+        verify(albumService, times(1)).getAlbumById(id);
+    }
+
+    @Test
+    void getAlbumByIdNotExistingThrowsResourceNotFoundExceptionAnd404() throws Exception {
+        Long id = 999L;
+        when(albumService.getAlbumById(id))
+                .thenThrow(new ResourceNotFoundException("Album non trovato con id: " + id));
+
+        mockMvc.perform(get("/api/albums/{id}", id))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Album non trovato con id: " + id));
+
+        verify(albumService, times(1)).getAlbumById(id);
+    }
+
+    @Test
+    void deleteAlbumWhenExistingReturnNoContent() throws Exception {
+        Long id = 1L;
+        doNothing().when(albumService).deleteAlbum(id);
+
+        mockMvc.perform(delete("/api/albums/{id}", id))
+                .andExpect(status().isNoContent());
+
+        verify(albumService, times(1)).deleteAlbum(id);
+    }
+
+    @Test
+    void deleteAlbumWhenNotFoundThrowsResourceNotFoundExceptionAndReturns404() throws Exception {
+        Long id = 999L;
+        doThrow(new ResourceNotFoundException("Impossibile eliminare: album non trovato con id: " + id))
+                .when(albumService).deleteAlbum(id);
+
+        mockMvc.perform(delete("/api/albums/{id}", id))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Impossibile eliminare: album non trovato con id: " + id));
+
+        verify(albumService, times(1)).deleteAlbum(id);
     }
 }

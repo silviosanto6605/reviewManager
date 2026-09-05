@@ -1,6 +1,8 @@
 package com.silviosanto.reviewManager.service;
 
 import com.silviosanto.reviewManager.dto.AlbumRequestDto;
+import com.silviosanto.reviewManager.dto.AlbumResponseDto;
+import com.silviosanto.reviewManager.exception.ResourceNotFoundException;
 import com.silviosanto.reviewManager.model.Album;
 import com.silviosanto.reviewManager.model.Genre;
 import com.silviosanto.reviewManager.repository.AlbumRepository;
@@ -32,15 +34,9 @@ class AlbumServiceTest {
 
 
     @Test
-    public void testSaveAlbumWithNewGenre(){
+    public void testSaveAlbumFromDtoWithNewGenre() {
         AlbumRequestDto dto = new AlbumRequestDto(
-                "Untrue",
-                "Burial",
-                null,
-                9.0,
-                null,
-                "Dubstep",
-                "Vinyl"
+                "Untrue", "Burial", null, 9.0, null, "Dubstep", "Vinyl"
         );
 
         Genre savedGenre = new Genre();
@@ -51,9 +47,10 @@ class AlbumServiceTest {
         when(genreRepository.save(any(Genre.class))).thenReturn(savedGenre);
         when(albumRepository.save(any(Album.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Album result = albumService.saveAlbumFromDto(dto);
+        AlbumResponseDto result = albumService.saveAlbumFromDto(dto);
 
-        assertThat(result.getAlbumName()).isEqualTo("Untrue");
+        assertThat(result.albumName()).isEqualTo("Untrue");
+        assertThat(result.genreName()).isEqualTo("Dubstep");
         verify(genreRepository, times(1)).findByNameIgnoreCase("Dubstep");
         verify(genreRepository, times(1)).save(any(Genre.class));
         verify(albumRepository, times(1)).save(any(Album.class));
@@ -62,13 +59,7 @@ class AlbumServiceTest {
     @Test
     void testSaveAlbumFromDtoWhenGenreAlreadyExistsReusesExistingGenre() {
         AlbumRequestDto dto = new AlbumRequestDto(
-                "Kind of Blue",
-                "Miles Davis",
-                null,
-                10.0,
-                null,
-                "Jazz",
-                "Vinyl"
+                "Kind of Blue", "Miles Davis", null, 10.0, null, "Jazz", "Vinyl"
         );
 
         Genre existingGenre = new Genre();
@@ -78,14 +69,13 @@ class AlbumServiceTest {
         when(genreRepository.findByNameIgnoreCase("Jazz")).thenReturn(Optional.of(existingGenre));
         when(albumRepository.save(any(Album.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Album result = albumService.saveAlbumFromDto(dto);
+        AlbumResponseDto result = albumService.saveAlbumFromDto(dto);
 
-        assertThat(result.getGenre()).isEqualTo(existingGenre);
+        assertThat(result.genreName()).isEqualTo("Jazz");
         verify(genreRepository, times(1)).findByNameIgnoreCase("Jazz");
-        verify(genreRepository, never()).save(any(Genre.class)); // Non deve duplicare il genere!
+        verify(genreRepository, never()).save(any(Genre.class));
         verify(albumRepository, times(1)).save(any(Album.class));
     }
-
 
     @Test
     void testSaveAlbumWithNullAlbumDtoThrowsIllegalArgumentException() {
@@ -96,4 +86,62 @@ class AlbumServiceTest {
         verifyNoInteractions(albumRepository);
         verifyNoInteractions(genreRepository);
     }
+
+
+    @Test
+    void testGetAlbumByIdExistingReturnsAlbumDto() {
+        Long id = 1L;
+        Album mockAlbum = new Album();
+        mockAlbum.setAlbumName("Dummy");
+        mockAlbum.setArtistName("Portishead");
+
+        when(albumRepository.findById(id)).thenReturn(Optional.of(mockAlbum));
+
+        AlbumResponseDto result = albumService.getAlbumById(id);
+
+        assertThat(result).isNotNull();
+        assertThat(result.albumName()).isEqualTo("Dummy");
+        assertThat(result.artistName()).isEqualTo("Portishead");
+        verify(albumRepository, times(1)).findById(id);
+    }
+
+    @Test
+    void testGetAlbumByIdNotFoundThrowsResourceNotFoundException() {
+        Long id = 999L;
+        when(albumRepository.findById(id))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> albumService.getAlbumById(id))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Album non trovato con id: " + id);
+
+        verify(albumRepository, times(1))
+                .findById(id);
+    }
+
+    @Test
+    void testDeleteAlbumWhenAlbumExistsDeletesSuccessfully() {
+        Long id = 1L;
+        when(albumRepository.existsById(id)).thenReturn(true);
+
+        albumService.deleteAlbum(id);
+
+        verify(albumRepository, times(1)).existsById(id);
+        verify(albumRepository, times(1)).deleteById(id);
+    }
+
+    @Test
+    void testDeleteAlbumWhenNotFoundThrowsResourceNotFoundException() {
+        Long id = 999L;
+        when(albumRepository.existsById(id)).thenReturn(false);
+
+        assertThatThrownBy(() -> albumService.deleteAlbum(id))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Impossibile eliminare: album non trovato con id: " + id);
+
+        verify(albumRepository, times(1)).existsById(id);
+        verify(albumRepository, never()).deleteById(anyLong());
+    }
+
+
 }

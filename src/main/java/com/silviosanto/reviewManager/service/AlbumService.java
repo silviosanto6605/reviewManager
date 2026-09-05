@@ -1,6 +1,8 @@
 package com.silviosanto.reviewManager.service;
 
 import com.silviosanto.reviewManager.dto.AlbumRequestDto;
+import com.silviosanto.reviewManager.dto.AlbumResponseDto;
+import com.silviosanto.reviewManager.exception.ResourceNotFoundException;
 import com.silviosanto.reviewManager.model.Album;
 import com.silviosanto.reviewManager.model.Genre;
 import com.silviosanto.reviewManager.repository.AlbumRepository;
@@ -21,24 +23,28 @@ public class AlbumService {
         this.albumRepository = albumRepository;
         this.genreRepository = genreRepository;
     }
+    
+    public List<AlbumResponseDto> getAllAlbums(){
+        return albumRepository.findAll()
+                .stream()
+                .map(AlbumResponseDto::fromEntity)
+                .toList();
+    }
 
-    public Album saveAlbum(Album album){
-        if(album == null)
-            throw new IllegalArgumentException("Album cannot be null");
+    public AlbumResponseDto getAlbumById(Long id){
+        return albumRepository.findById(id)
+                .map(AlbumResponseDto::fromEntity)
+                .orElseThrow(()-> new ResourceNotFoundException("Album non trovato con id: "+id));
+    }
 
-        if (album.getGenre() != null && album.getGenre().getId() == null){
-            Genre savedGenre = genreRepository.save(album.getGenre());
-            album.setGenre(savedGenre);
+    public void deleteAlbum(Long id) {
+        if (!albumRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Impossibile eliminare: album non trovato con id: " + id);
         }
-        return albumRepository.save(album);
+        albumRepository.deleteById(id);
     }
 
-    public List<Album> getAllAlbums(){
-        return albumRepository.findAll();
-    }
-
-
-    public Album saveAlbumFromDto(@Valid AlbumRequestDto dto) {
+    public AlbumResponseDto saveAlbumFromDto(@Valid AlbumRequestDto dto) {
 
         if (dto == null) {
             throw new IllegalArgumentException("DTO cannot be null");
@@ -55,5 +61,7 @@ public class AlbumService {
         }
 
         Album album = dto.toEntity(genre);
-        return albumRepository.save(album);    }
+        Album savedAlbum = albumRepository.save(album);
+        return AlbumResponseDto.fromEntity(savedAlbum);
+    }
 }

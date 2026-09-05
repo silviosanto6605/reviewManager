@@ -19,8 +19,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -67,7 +66,7 @@ class AlbumControllerIntegrationTest {
         assertThat(albumRepository.count()).isEqualTo(1);
         assertThat(genreRepository.count()).isEqualTo(1);
 
-        Album albumPersist = albumRepository.findAll().get(0);
+        Album albumPersist = albumRepository.findAll().getFirst();
         assertThat(albumPersist.getAlbumName()).isEqualTo("Loveless");
         assertThat(albumPersist.getGenre().getName()).isEqualTo("Shoegaze");
         assertThat(albumPersist.getOwnedFormat()).isEqualTo("Vinyl");
@@ -94,6 +93,56 @@ class AlbumControllerIntegrationTest {
                 .andExpect(jsonPath("$[0].albumName").value("Dummy"))
                 .andExpect(jsonPath("$[0].genreName").value("Trip Hop"))
                 .andExpect(jsonPath("$[0].ownedFormat").value("CD"));
+    }
+
+    @Test
+    void getAlbumByIdWhenExistsReturnFromDatabase() throws Exception {
+        Album album = new Album();
+        album.setAlbumName("Vespertine");
+        album.setArtistName("Björk");
+        album.setMark(9.5);
+        album.setOwnedFormat("Vinyl");
+        Album saved = albumRepository.save(album);
+
+        mockMvc.perform(get("/api/albums/{id}", saved.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(saved.getId()))
+                .andExpect(jsonPath("$.albumName").value("Vespertine"))
+                .andExpect(jsonPath("$.artistName").value("Björk"))
+                .andExpect(jsonPath("$.ownedFormat").value("Vinyl"));
+    }
+
+
+    @Test
+    void getAlbumByIdWhenNotFoundThrowsResourceNotFoundReturns404() throws Exception {
+        mockMvc.perform(get("/api/albums/{id}", 9999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Album non trovato con id: 9999"));
+    }
+
+    @Test
+    void deleteAlbumWhenExistsDeleteFromDatabase() throws Exception {
+        Album album = new Album();
+        album.setAlbumName("Geogaddi");
+        album.setArtistName("Boards of Canada");
+        album.setMark(9.0);
+        Album saved = albumRepository.save(album);
+
+        Long savedId = saved.getId();
+        assertThat(albumRepository.existsById(savedId)).isTrue();
+
+        mockMvc.perform(delete("/api/albums/{id}", savedId))
+                .andExpect(status().isNoContent());
+
+        assertThat(albumRepository.existsById(savedId)).isFalse();
+    }
+
+    @Test
+    void deleteAlbumWhenNotExistingReturn404() throws Exception {
+        mockMvc.perform(delete("/api/albums/{id}", 9999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
     }
 
 
