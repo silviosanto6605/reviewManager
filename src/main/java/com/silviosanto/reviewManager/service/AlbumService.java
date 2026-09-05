@@ -8,9 +8,9 @@ import com.silviosanto.reviewManager.model.Genre;
 import com.silviosanto.reviewManager.repository.AlbumRepository;
 import com.silviosanto.reviewManager.repository.GenreRepository;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class AlbumService {
@@ -23,13 +23,13 @@ public class AlbumService {
         this.genreRepository = genreRepository;
     }
 
-    public List<AlbumResponseDto> getAllAlbums() {
-        return albumRepository.findAll()
-                .stream()
-                .map(AlbumResponseDto::fromEntity)
-                .toList();
-    }
+    public Page<AlbumResponseDto> getAllAlbums(String genre, Double minMark, String search, Pageable pageable) {
+        String cleanGenre = (genre != null && !genre.isBlank()) ? genre.trim() : null;
+        String cleanSearch = (search != null && !search.isBlank()) ? search.trim() : null;
 
+        return albumRepository.findByFilters(cleanGenre, minMark, cleanSearch, pageable)
+                .map(AlbumResponseDto::fromEntity);
+    }
     public AlbumResponseDto getAlbumById(Long id) {
         return albumRepository.findById(id)
                 .map(AlbumResponseDto::fromEntity)

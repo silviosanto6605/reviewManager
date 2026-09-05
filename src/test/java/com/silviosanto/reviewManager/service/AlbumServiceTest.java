@@ -12,7 +12,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -89,6 +94,31 @@ class AlbumServiceTest {
 
 
     @Test
+    void testGetAllAlbumsWithFiltersCallsRepositoryAndReturnsPagedDto() {
+        Pageable pageable = PageRequest.of(0, 10);
+        String genre = "  Shoegaze  ";
+        Double minMark = 8.5;
+        String search = "  Slowdive  ";
+
+        Album album = new Album();
+        album.setAlbumName("Souvlaki");
+        album.setArtistName("Slowdive");
+
+        Page<Album> mockPage = new PageImpl<>(List.of(album), pageable, 1);
+
+        when(albumRepository.findByFilters("Shoegaze", 8.5, "Slowdive", pageable))
+                .thenReturn(mockPage);
+
+        Page<AlbumResponseDto> result = albumService.getAllAlbums(genre, minMark, search, pageable);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getContent().getFirst().albumName()).isEqualTo("Souvlaki");
+
+        verify(albumRepository, times(1))
+                .findByFilters("Shoegaze", 8.5, "Slowdive", pageable);
+    }
+    @Test
     void testGetAlbumByIdExistingReturnsAlbumDto() {
         Long id = 1L;
         Album mockAlbum = new Album();
@@ -142,7 +172,6 @@ class AlbumServiceTest {
         verify(albumRepository, times(1)).existsById(id);
         verify(albumRepository, never()).deleteById(anyLong());
     }
-
 
     @Test
     void testUpdateAlbumWhenExistsUpdatesAndReturnsDto(){

@@ -73,28 +73,47 @@ class AlbumControllerIntegrationTest {
     }
 
     @Test
-    void testGetAllAlbumsWithPersistedDataReturnsList() throws Exception {
-        Genre genre = new Genre();
-        genre.setName("Trip Hop");
-        genreRepository.save(genre);
+    void testGetAllAlbumsWithFiltersReturnsFilteredResultsFromDatabase() throws Exception {
+        Genre shoegaze = new Genre();
+        shoegaze.setName("Shoegaze");
+        genreRepository.save(shoegaze);
 
-        Album album = new Album();
-        album.setAlbumName("Dummy");
-        album.setArtistName("Portishead");
-        album.setMark(9.0);
-        album.setGenre(genre);
-        album.setOwnedFormat("CD");
-        albumRepository.save(album);
+        Genre electronic = new Genre();
+        electronic.setName("Electronic");
+        genreRepository.save(electronic);
 
-        mockMvc.perform(get("/api/albums"))
+        Album matchingAlbum = new Album();
+        matchingAlbum.setAlbumName("Souvlaki");
+        matchingAlbum.setArtistName("Slowdive");
+        matchingAlbum.setMark(9.0);
+        matchingAlbum.setGenre(shoegaze);
+        albumRepository.save(matchingAlbum);
+
+        Album excludedByMark = new Album();
+        excludedByMark.setAlbumName("Just for a Day");
+        excludedByMark.setArtistName("Slowdive");
+        excludedByMark.setMark(7.0);
+        excludedByMark.setGenre(shoegaze);
+        albumRepository.save(excludedByMark);
+
+        Album excludedByGenre = new Album();
+        excludedByGenre.setAlbumName("Untrue");
+        excludedByGenre.setArtistName("Burial");
+        excludedByGenre.setMark(9.5);
+        excludedByGenre.setGenre(electronic);
+        albumRepository.save(excludedByGenre);
+
+        mockMvc.perform(get("/api/albums")
+                        .param("genre", "shoegaze")
+                        .param("minMark", "8.0")
+                        .param("search", "slow")
+                        .param("page", "0")
+                        .param("size", "10"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].albumName").value("Dummy"))
-                .andExpect(jsonPath("$[0].genreName").value("Trip Hop"))
-                .andExpect(jsonPath("$[0].ownedFormat").value("CD"));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].albumName").value("Souvlaki"))
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
-
     @Test
     void getAlbumByIdWhenExistsReturnFromDatabase() throws Exception {
         Album album = new Album();

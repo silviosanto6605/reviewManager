@@ -7,6 +7,10 @@ import com.silviosanto.reviewManager.service.AlbumService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,19 +38,28 @@ class AlbumControllerTest {
     private AlbumService albumService;
 
     @Test
-    void testGetAllAlbumsReturnsListAndStatusOk() throws Exception {
-        AlbumResponseDto dto1 = new AlbumResponseDto(1L, "Souvlaki", "Slowdive", null, 9.0, null, "Shoegaze", "Vinyl");
-        AlbumResponseDto dto2 = new AlbumResponseDto(2L, "Untrue", "Burial", null, 8.5, null, "Dubstep", "CD");
+    void testGetAllAlbumsWithQueryParamsReturnsPagedListAndStatusOk() throws Exception {
+        AlbumResponseDto dto = new AlbumResponseDto(1L, "Souvlaki", "Slowdive", null, 9.0, null, "Shoegaze", "Vinyl");
+        Page<AlbumResponseDto> mockPage = new PageImpl<>(List.of(dto), PageRequest.of(0, 15), 1);
 
-        when(albumService.getAllAlbums()).thenReturn(List.of(dto1, dto2));
+        when(albumService.getAllAlbums(eq("Shoegaze"), eq(8.5), eq("Slowdive"), any(Pageable.class)))
+                .thenReturn(mockPage);
 
-        mockMvc.perform(get("/api/albums"))
+        mockMvc.perform(get("/api/albums")
+                        .param("genre", "Shoegaze")
+                        .param("minMark", "8.5")
+                        .param("search", "Slowdive")
+                        .param("page", "0")
+                        .param("size", "15")
+                        .param("sort", "listenDate,desc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.size()").value(2))
-                .andExpect(jsonPath("$[0].albumName").value("Souvlaki"))
-                .andExpect(jsonPath("$[1].albumName").value("Untrue"));
+                .andExpect(jsonPath("$.content.size()").value(1))
+                .andExpect(jsonPath("$.content[0].albumName").value("Souvlaki"))
+                .andExpect(jsonPath("$.content[0].genreName").value("Shoegaze"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
-        verify(albumService, times(1)).getAllAlbums();
+        verify(albumService, times(1))
+                .getAllAlbums(eq("Shoegaze"), eq(8.5), eq("Slowdive"), any(Pageable.class));
     }
 
     @Test
