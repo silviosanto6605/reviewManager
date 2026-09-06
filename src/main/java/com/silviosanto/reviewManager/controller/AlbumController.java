@@ -91,4 +91,10 @@ public class AlbumController {
     public AlbumResponseDto updateAlbum(@PathVariable Long id, @Valid @RequestBody AlbumRequestDto albumRequestDto) {
         return albumService.updateAlbum(id, albumRequestDto);
     }
+
+    @DeleteMapping("/reset")
+    public ResponseEntity<Void> resetDatabase() {
+        albumService.resetDatabase();
+        return ResponseEntity.noContent().build();
+    }
 }

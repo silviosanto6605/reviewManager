@@ -41,15 +41,6 @@
                 <i class="fa-solid fa-plus"></i> Nuovo Album
             </button>
 
-            <label for="csvFileInput" class="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium rounded-lg cursor-pointer transition">
-                <i class="fa-solid fa-file-arrow-up text-indigo-400"></i> Import
-            </label>
-            <input type="file" id="csvFileInput" accept=".csv" class="hidden">
-
-            <button id="exportCsvBtn" class="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium rounded-lg transition">
-                <i class="fa-solid fa-file-arrow-down text-emerald-400"></i> Export
-            </button>
-
             <a href="/logout" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-700/80 hover:border-rose-900 text-xs font-medium rounded-lg transition" title="Disconnetti">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i> Esci
             </a>
@@ -122,9 +113,9 @@
         </div>
 
         <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center gap-2 text-xs">
-                <span class="text-slate-400 font-semibold mr-1 flex items-center gap-1.5">
-                    <i class="fa-solid fa-arrow-down-up-across-line text-indigo-400"></i> Ordina per:
-                </span>
+            <span class="text-slate-400 font-semibold mr-1 flex items-center gap-1.5">
+                <i class="fa-solid fa-arrow-down-up-across-line text-indigo-400"></i> Ordina per:
+            </span>
 
             <button class="multi-sort-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1.5 transition border border-transparent"
                     data-field="listenDate" data-default="desc" data-label="Data">
@@ -184,8 +175,89 @@
             </button>
         </div>
     </div>
+
+    <!-- Footer con pulsante Manutenzione Database -->
+    <footer class="pt-4 pb-6 border-t border-borderBg flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <div class="flex items-center gap-2">
+            <i class="fa-solid fa-database text-slate-600"></i>
+            <span>Review Manager &copy; Archivio Personale</span>
+        </div>
+
+        <button
+                type="button"
+                id="openMaintenanceBtn"
+                class="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs font-semibold tracking-wide transition shadow-sm cursor-pointer active:scale-95"
+        >
+            <i class="fa-solid fa-gear text-indigo-400"></i>
+            <span>Manutenzione Database</span>
+        </button>
+    </footer>
 </main>
 
+<!-- Modale Manutenzione Database (Import, Export, Reset) -->
+<div id="maintenanceModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center hidden p-4">
+    <div class="bg-cardBg border border-borderBg rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-150">
+        <div class="px-6 py-4 border-b border-borderBg flex justify-between items-center bg-cardInner/60">
+            <div class="flex items-center gap-2.5">
+                <div class="h-7 w-7 rounded-lg bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <h3 class="text-sm font-bold text-white">Manutenzione Database</h3>
+            </div>
+            <button id="closeMaintenanceBtn" class="text-slate-400 hover:text-white transition">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+        </div>
+
+        <div class="p-6 space-y-4">
+            <p class="text-xs text-slate-400 leading-relaxed">
+                Gestisci il backup, il caricamento massivo e l'integrità dei record memorizzati nel database.
+            </p>
+
+            <div class="space-y-2.5">
+                <!-- Sezione Import -->
+                <div class="p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-slate-200">Caricamento CSV</div>
+                        <div class="text-[11px] text-slate-400">Importa o aggiorna album tramite file</div>
+                    </div>
+                    <label for="csvFileInput" class="inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg cursor-pointer transition shadow-sm shrink-0">
+                        <i class="fa-solid fa-file-arrow-up"></i> Importa
+                    </label>
+                    <input type="file" id="csvFileInput" accept=".csv" class="hidden">
+                </div>
+
+                <!-- Sezione Export -->
+                <div class="p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-slate-200">Esporta Archivio</div>
+                        <div class="text-[11px] text-slate-400">Scarica l'intero database in formato CSV</div>
+                    </div>
+                    <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium rounded-lg transition shrink-0">
+                        <i class="fa-solid fa-file-arrow-down text-emerald-400"></i> Esporta
+                    </button>
+                </div>
+
+                <!-- Sezione Reset Pericoloso -->
+                <div class="p-3.5 bg-rose-950/20 border border-rose-900/40 rounded-xl flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-rose-300">Distruzione Dati</div>
+                        <div class="text-[11px] text-rose-400/80">Elimina tutti gli album e i generi</div>
+                    </div>
+                    <button id="resetDbBtn" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 hover:text-white border border-rose-900/80 text-xs font-semibold rounded-lg transition shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Azzera
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-6 py-3 border-t border-borderBg bg-cardInner/30 flex justify-end">
+            <button type="button" id="closeMaintenanceFooterBtn" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition">Chiudi</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nuovo / Modifica Album -->
 <div id="albumModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center hidden p-4">
     <div class="bg-cardBg border border-borderBg rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-150">
         <div class="px-6 py-4 border-b border-borderBg flex justify-between items-center bg-cardInner/60">

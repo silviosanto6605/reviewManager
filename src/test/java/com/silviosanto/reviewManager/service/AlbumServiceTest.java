@@ -243,15 +243,23 @@ class AlbumServiceTest {
         genre.setName("Shoegaze");
 
         when(genreRepository.findByNameIgnoreCase("Shoegaze")).thenReturn(Optional.of(genre));
-        when(albumRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(albumRepository.findAll()).thenReturn(List.of());
+        when(albumRepository.saveAll(any())).thenAnswer(invocation -> {
+            Iterable<Album> albums = invocation.getArgument(0);
+            List<Album> list = new java.util.ArrayList<>();
+            albums.forEach(list::add);
+            return list;
+        });
 
         List<AlbumResponseDto> result = albumService.saveAlbumsBatch(List.of(dto1, dto2));
 
         assertThat(result).hasSize(2);
-        assertThat(result.get(0).albumName()).isEqualTo("Souvlaki");
-        assertThat(result.get(1).albumName()).isEqualTo("Pygmalion");
+        assertThat(result).extracting(AlbumResponseDto::albumName)
+                .containsExactly("Souvlaki", "Pygmalion");
+
         verify(genreRepository, times(1)).findByNameIgnoreCase("Shoegaze");
-        verify(albumRepository, times(1)).saveAll(anyList());
+        verify(albumRepository, times(1)).findAll();
+        verify(albumRepository, times(1)).saveAll(any());
     }
 
     @Test
@@ -278,6 +286,14 @@ class AlbumServiceTest {
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().albumName()).isEqualTo("Dummy");
         verify(albumRepository, times(1)).findAll();
+    }
+
+    @Test
+    void testResetDatabaseDeletesAllAlbumsAndGenres() {
+        albumService.resetDatabase();
+
+        verify(albumRepository, times(1)).deleteAll();
+        verify(genreRepository, times(1)).deleteAll();
     }
 
 

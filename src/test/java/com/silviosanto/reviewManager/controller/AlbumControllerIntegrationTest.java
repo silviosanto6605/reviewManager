@@ -219,4 +219,52 @@ class AlbumControllerIntegrationTest {
                 .andExpect(content().contentType("text/csv"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Loveless,My Bloody Valentine,04/11/1991,9.5")));
     }
+
+    @Test
+    void testImportCsvIsIdempotentAndUpdatesExistingAlbumsWithoutDuplicates() throws Exception {
+        // 1. Primo invio CSV: creazione iniziale dell'album
+        String initialCsv = """
+            albumName,artistName,listenDate,mark,urlCover,genreName,ownedFormat
+            Loveless,My Bloody Valentine,04/11/1991,9.0,http://cover.jpg,Shoegaze,CD
+            """;
+
+        MockMultipartFile firstUpload = new MockMultipartFile(
+                "file", "albums.csv", "text/csv", initialCsv.getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/api/albums/import/csv").file(firstUpload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].albumName").value("Loveless"))
+                .andExpect(jsonPath("$[0].mark").value(9.0))
+                .andExpect(jsonPath("$[0].ownedFormat").value("CD"));
+
+        assertThat(albumRepository.count()).isEqualTo(1);
+
+        // 2. Secondo invio dello stesso album con campi aggiornati
+        String updatedCsv = """
+            albumName,artistName,listenDate,mark,urlCover,genreName,ownedFormat
+            Loveless,My Bloody Valentine,04/11/1991,10.0,http://cover.jpg,Shoegaze,Vinyl
+            """;
+
+        MockMultipartFile secondUpload = new MockMultipartFile(
+                "file", "albums.csv", "text/csv", updatedCsv.getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/api/albums/import/csv").file(secondUpload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].albumName").value("Loveless"))
+                .andExpect(jsonPath("$[0].mark").value(10.0))
+                .andExpect(jsonPath("$[0].ownedFormat").value("Vinyl"));
+
+        // 3. Verifica: nessun duplicato creato nel database
+        assertThat(albumRepository.count()).isEqualTo(1);
+
+        Album reloadedAlbum = albumRepository.findAll().getFirst();
+        assertThat(reloadedAlbum.getAlbumName()).isEqualTo("Loveless");
+        assertThat(reloadedAlbum.getArtistName()).isEqualTo("My Bloody Valentine");
+        assertThat(reloadedAlbum.getMark()).isEqualTo(10.0);
+        assertThat(reloadedAlbum.getOwnedFormat()).isEqualTo("Vinyl");
+    }
 }

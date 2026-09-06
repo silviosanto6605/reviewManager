@@ -13,9 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class AlbumService {
@@ -91,17 +89,50 @@ public class AlbumService {
 
         Map<String, Genre> genreCache = new HashMap<>();
 
-        List<Album> albumsToSave = dtos.stream().map(dto -> {
-            if (dto == null) {
-                throw new IllegalArgumentException("DTO cannot be null");
-            }
+        // 1. Carica tutti gli album attuali e indicizzali per chiave normalizzata "artista:::titolo"
+        Map<String, Album> existingAlbumMap = new HashMap<>();
+        for (Album a : albumRepository.findAll()) {
+            String key = (a.getArtistName().trim() + ":::" + a.getAlbumName().trim()).toLowerCase();
+            existingAlbumMap.put(key, a);
+        }
+
+        Map<String, Album> toSaveMap = new LinkedHashMap<>();
+
+        for (AlbumRequestDto dto : dtos) {
+            if (dto == null) continue;
+
+            String cleanAlbum = dto.albumName().trim();
+            String cleanArtist = dto.artistName().trim();
+            String lookupKey = (cleanArtist + ":::" + cleanAlbum).toLowerCase();
+
             String cleanGenre = (dto.genreName() != null) ? dto.genreName().trim() : "";
             Genre genre = genreCache.computeIfAbsent(cleanGenre, this::resolveGenre);
-            return dto.toEntity(genre);
-        }).toList();
 
-        return albumRepository.saveAll(albumsToSave)
-                .stream()
+            // Controlla prima se esiste già nel DB, poi se è già stato incontrato nello stesso CSV
+            Album album = existingAlbumMap.get(lookupKey);
+            if (album == null) {
+                album = toSaveMap.get(lookupKey);
+            }
+
+            if (album != null) {
+                // Aggiorna l'album esistente
+                album.setListenDate(dto.listenDate());
+                album.setMark(dto.mark());
+                album.setUrlCover(dto.urlCover());
+                album.setGenre(genre);
+                album.setOwnedFormat(dto.ownedFormat());
+            } else {
+                // Crea nuovo album e aggiungilo alla mappa locale
+                album = dto.toEntity(genre);
+            }
+
+            toSaveMap.put(lookupKey, album);
+        }
+
+        // Salva la lista deduplicata
+        List<Album> saved = albumRepository.saveAll(new ArrayList<>(toSaveMap.values()));
+
+        return saved.stream()
                 .map(AlbumResponseDto::fromEntity)
                 .toList();
     }
@@ -111,6 +142,12 @@ public class AlbumService {
                 .stream()
                 .map(AlbumResponseDto::fromEntity)
                 .toList();
+    }
+
+    @Transactional
+    public void resetDatabase() {
+        albumRepository.deleteAll();
+        genreRepository.deleteAll();
     }
 
     private Genre resolveGenre(String genreName) {

@@ -43,8 +43,15 @@ const modalListenDate = document.getElementById('modalListenDate');
 const modalOwnedFormat = document.getElementById('modalOwnedFormat');
 const modalUrlCover = document.getElementById('modalUrlCover');
 
+// Elementi Manutenzione
+const openMaintenanceBtn = document.getElementById('openMaintenanceBtn');
+const maintenanceModal = document.getElementById('maintenanceModal');
+const closeMaintenanceBtn = document.getElementById('closeMaintenanceBtn');
+const closeMaintenanceFooterBtn = document.getElementById('closeMaintenanceFooterBtn');
+const resetDbBtn = document.getElementById('resetDbBtn');
 const csvFileInput = document.getElementById('csvFileInput');
 const exportCsvBtn = document.getElementById('exportCsvBtn');
+
 const notificationAlert = document.getElementById('notificationAlert');
 const notificationMessage = document.getElementById('notificationMessage');
 
@@ -107,14 +114,58 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Eventi Modale Album
     openNewAlbumBtn.addEventListener('click', () => openModal());
     closeModalBtn.addEventListener('click', closeModal);
     cancelModalBtn.addEventListener('click', closeModal);
     albumForm.addEventListener('submit', handleFormSubmit);
 
-    csvFileInput.addEventListener('change', handleCsvUpload);
-    exportCsvBtn.addEventListener('click', () => window.location.href = '/api/albums/export/csv');
+    // Eventi Modale Manutenzione
+    if (openMaintenanceBtn) openMaintenanceBtn.addEventListener('click', openMaintenanceModal);
+    if (closeMaintenanceBtn) closeMaintenanceBtn.addEventListener('click', closeMaintenanceModal);
+    if (closeMaintenanceFooterBtn) closeMaintenanceFooterBtn.addEventListener('click', closeMaintenanceModal);
+    if (resetDbBtn) resetDbBtn.addEventListener('click', handleResetDatabase);
+
+    // Eventi Import / Export
+    if (csvFileInput) csvFileInput.addEventListener('change', handleCsvUpload);
+    if (exportCsvBtn) exportCsvBtn.addEventListener('click', () => window.location.href = '/api/albums/export/csv');
 });
+
+function openMaintenanceModal() {
+    maintenanceModal.classList.remove('hidden');
+}
+
+function closeMaintenanceModal() {
+    maintenanceModal.classList.add('hidden');
+}
+
+async function handleResetDatabase() {
+    const confirmFirst = confirm("Sei sicuro di voler azzerare l'intero database? Tutti gli album e i generi verranno eliminati definitivamente.");
+    if (!confirmFirst) return;
+
+    const confirmSecond = confirm("ATTENZIONE: Operazione irreversibile. Procedere con la cancellazione totale?");
+    if (!confirmSecond) return;
+
+    try {
+        showNotification("Azzeramento del database in corso...", "info");
+        const response = await fetch('/api/albums/reset', {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            showNotification("Database azzerato con successo!", "success");
+            closeMaintenanceModal();
+            allLoadedAlbums = [];
+            filteredAlbums = [];
+            applyFiltersAndRender(true);
+        } else {
+            showNotification(`Errore durante l'azzeramento (Status ${response.status})`, "error");
+        }
+    } catch (err) {
+        console.error("Errore di rete durante il reset:", err);
+        showNotification("Impossibile contattare il server per l'azzeramento.", "error");
+    }
+}
 
 async function fetchAlbums() {
     try {
@@ -620,6 +671,7 @@ async function handleCsvUpload(e) {
         const imported = await response.json();
         showNotification(`Importati con successo ${imported.length} album!`, 'success');
         csvFileInput.value = '';
+        closeMaintenanceModal();
         fetchAlbums();
     } catch (err) {
         showNotification(err.message, 'error');

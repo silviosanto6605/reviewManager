@@ -1,25 +1,61 @@
 version: '3.8'
+
 services:
   mysql-db:
     image: mysql:8.0
     container_name: review_manager_db
+    restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: secret_db_password
       MYSQL_DATABASE: review_manager
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-secret_db_password}
     ports:
-      - "3306:3306"
+      - "${DB_PORT:-3306}:3306"
     volumes:
       - db_data:/var/lib/mysql
+    networks:
+      - review-manager-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  review-manager:
+    build: .
+    container_name: review_manager_app
+    restart: always
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      - DB_URL=jdbc:mysql://mysql-db:3306/review_manager?serverTimezone=UTC
+      - DB_USER=root
+      - DB_PASSWORD=${DB_ROOT_PASSWORD:-secret_db_password}
+      - APP_ADMIN_USER=${APP_ADMIN_USER:-admin}
+      - APP_ADMIN_PASSWORD=${APP_ADMIN_PASSWORD:-secret_password}
+    networks:
+      - review-manager-net
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     container_name: review_manager_pma
+    restart: always
+    depends_on:
+      mysql-db:
+        condition: service_healthy
     ports:
-      - "8081:80"
+      - "${PMA_PORT:-8081}:80"
     environment:
       PMA_HOST: mysql-db
       PMA_USER: root
-      PMA_PASSWORD: secret_db_password
+      PMA_PASSWORD: ${DB_ROOT_PASSWORD:-secret_db_password}
+    networks:
+      - review-manager-net
 
 volumes:
   db_data:
+
+networks:
+  review-manager-net:
