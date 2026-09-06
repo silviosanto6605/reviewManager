@@ -1,0 +1,656 @@
+const FALLBACK_COVER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300' width='300' height='300'%3E%3Crect width='300' height='300' fill='%230f172a'/%3E%3Ccircle cx='150' cy='150' r='115' fill='%231e293b' stroke='%23334155' stroke-width='4'/%3E%3Ccircle cx='150' cy='150' r='85' fill='none' stroke='%23334155' stroke-dasharray='4,4' stroke-width='2'/%3E%3Ccircle cx='150' cy='150' r='45' fill='%230f172a' stroke='%23475569' stroke-width='3'/%3E%3Ccircle cx='150' cy='150' r='12' fill='%236366f1'/%3E%3Cpath d='M150 70 A80 80 0 0 1 220 120' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' opacity='0.2'/%3E%3C/svg%3E";
+
+let currentPage = 0;
+const pageSize = 15;
+let allLoadedAlbums = [];
+let filteredAlbums = [];
+
+let activeSortChain = [
+    { field: 'listenDate', dir: 'desc', label: 'Data', defaultDir: 'desc' }
+];
+
+const albumsGrid = document.getElementById('albumsGrid');
+const emptyState = document.getElementById('emptyState');
+const pageInfo = document.getElementById('pageInfo');
+const prevPageBtn = document.getElementById('prevPageBtn');
+const nextPageBtn = document.getElementById('nextPageBtn');
+const pageSelect = document.getElementById('pageSelect');
+
+const searchInput = document.getElementById('searchInput');
+const genreSelect = document.getElementById('genreSelect');
+const formatSelect = document.getElementById('formatSelect');
+const minMarkInput = document.getElementById('minMarkInput');
+const maxMarkInput = document.getElementById('maxMarkInput');
+const startDateInput = document.getElementById('startDateInput');
+const endDateInput = document.getElementById('endDateInput');
+const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+
+const toggleAdvancedFiltersBtn = document.getElementById('toggleAdvancedFiltersBtn');
+const advancedFiltersPanel = document.getElementById('advancedFiltersPanel');
+
+const openNewAlbumBtn = document.getElementById('openNewAlbumBtn');
+const albumModal = document.getElementById('albumModal');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const cancelModalBtn = document.getElementById('cancelModalBtn');
+const albumForm = document.getElementById('albumForm');
+const modalTitle = document.getElementById('modalTitle');
+const modalAlbumId = document.getElementById('modalAlbumId');
+const modalAlbumName = document.getElementById('modalAlbumName');
+const modalArtistName = document.getElementById('modalArtistName');
+const modalGenreName = document.getElementById('modalGenreName');
+const modalMark = document.getElementById('modalMark');
+const modalListenDate = document.getElementById('modalListenDate');
+const modalOwnedFormat = document.getElementById('modalOwnedFormat');
+const modalUrlCover = document.getElementById('modalUrlCover');
+
+const csvFileInput = document.getElementById('csvFileInput');
+const exportCsvBtn = document.getElementById('exportCsvBtn');
+const notificationAlert = document.getElementById('notificationAlert');
+const notificationMessage = document.getElementById('notificationMessage');
+
+document.addEventListener('DOMContentLoaded', () => {
+    fetchAlbums();
+    initMultiSort();
+
+    if (toggleAdvancedFiltersBtn && advancedFiltersPanel) {
+        toggleAdvancedFiltersBtn.addEventListener('click', () => {
+            advancedFiltersPanel.classList.toggle('hidden');
+        });
+    }
+
+    let debounceTimer = null;
+    searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => applyFiltersAndRender(true), 150);
+    });
+
+    genreSelect.addEventListener('change', () => applyFiltersAndRender(true));
+    formatSelect.addEventListener('change', () => applyFiltersAndRender(true));
+    minMarkInput.addEventListener('input', () => applyFiltersAndRender(true));
+    maxMarkInput.addEventListener('input', () => applyFiltersAndRender(true));
+    startDateInput.addEventListener('change', () => applyFiltersAndRender(true));
+    endDateInput.addEventListener('change', () => applyFiltersAndRender(true));
+
+    resetFiltersBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        genreSelect.value = '';
+        formatSelect.value = '';
+        minMarkInput.value = '';
+        maxMarkInput.value = '';
+        startDateInput.value = '';
+        endDateInput.value = '';
+        applyFiltersAndRender(true);
+    });
+
+    if (pageSelect) {
+        pageSelect.addEventListener('change', (e) => {
+            currentPage = parseInt(e.target.value, 10);
+            renderPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
+    prevPageBtn.addEventListener('click', () => {
+        if (currentPage > 0) {
+            currentPage--;
+            renderPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+        const totalPages = Math.ceil(filteredAlbums.length / pageSize);
+        if (currentPage < totalPages - 1) {
+            currentPage++;
+            renderPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    });
+
+    openNewAlbumBtn.addEventListener('click', () => openModal());
+    closeModalBtn.addEventListener('click', closeModal);
+    cancelModalBtn.addEventListener('click', closeModal);
+    albumForm.addEventListener('submit', handleFormSubmit);
+
+    csvFileInput.addEventListener('change', handleCsvUpload);
+    exportCsvBtn.addEventListener('click', () => window.location.href = '/api/albums/export/csv');
+});
+
+async function fetchAlbums() {
+    try {
+        const response = await fetch('/api/albums?page=0&size=5000&sort=listenDate,desc');
+        if (!response.ok) throw new Error('Errore durante il caricamento dei record');
+
+        const data = await response.json();
+        allLoadedAlbums = data.content || [];
+        applyFiltersAndRender(true);
+    } catch (err) {
+        showNotification(err.message, 'error');
+    }
+}
+
+function initMultiSort() {
+    document.querySelectorAll('.multi-sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const field = btn.dataset.field;
+            const defaultDir = btn.dataset.default || 'asc';
+            const label = btn.dataset.label;
+            toggleSortCriterion(field, defaultDir, label);
+        });
+    });
+
+    const resetSortBtn = document.getElementById('resetSortBtn');
+    if (resetSortBtn) {
+        resetSortBtn.addEventListener('click', () => {
+            activeSortChain = [];
+            updateSortButtonsUI();
+            applySort();
+            renderPage();
+        });
+    }
+
+    updateSortButtonsUI();
+}
+
+function toggleSortCriterion(field, defaultDir, label) {
+    const index = activeSortChain.findIndex(c => c.field === field);
+
+    if (index === -1) {
+        activeSortChain.push({ field, dir: defaultDir, label, defaultDir });
+    } else {
+        const item = activeSortChain[index];
+        if (item.dir === item.defaultDir) {
+            item.dir = (item.defaultDir === 'desc') ? 'asc' : 'desc';
+        } else {
+            activeSortChain.splice(index, 1);
+        }
+    }
+
+    updateSortButtonsUI();
+    applySort();
+    renderPage();
+}
+
+function updateSortButtonsUI() {
+    document.querySelectorAll('.multi-sort-btn').forEach(btn => {
+        const field = btn.dataset.field;
+        const index = activeSortChain.findIndex(c => c.field === field);
+        const label = btn.dataset.label;
+        const iconEl = btn.querySelector('i');
+        const iconHtml = iconEl ? iconEl.outerHTML : '';
+
+        if (index !== -1) {
+            const crit = activeSortChain[index];
+            const arrow = crit.dir === 'asc' ? '▲' : '▼';
+            const priorityBadge = activeSortChain.length > 1
+                ? `<span class="bg-indigo-950 text-indigo-200 border border-indigo-400 text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-black">${index + 1}</span>`
+                : '';
+
+            btn.className = 'multi-sort-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium flex items-center gap-1.5 transition shadow-sm border border-indigo-400';
+            btn.innerHTML = `${iconHtml} <span>${label}</span> <span class="text-[10px] font-bold">${arrow}</span> ${priorityBadge}`;
+        } else {
+            btn.className = 'multi-sort-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1.5 transition border border-transparent';
+            btn.innerHTML = `${iconHtml} <span>${label}</span>`;
+        }
+    });
+}
+
+function applyFiltersAndRender(resetPage = false) {
+    if (resetPage) currentPage = 0;
+
+    const query = searchInput.value.trim().toLowerCase();
+    const selectedGenre = genreSelect.value.trim().toLowerCase();
+    const selectedFormat = formatSelect.value.trim();
+    const minM = minMarkInput.value !== '' ? parseFloat(minMarkInput.value) : null;
+    const maxM = maxMarkInput.value !== '' ? parseFloat(maxMarkInput.value) : null;
+    const startD = startDateInput.value ? new Date(startDateInput.value) : null;
+    const endD = endDateInput.value ? new Date(endDateInput.value) : null;
+
+    filteredAlbums = allLoadedAlbums.filter(album => {
+        if (query) {
+            const matchName = album.albumName && album.albumName.toLowerCase().includes(query);
+            const matchArtist = album.artistName && album.artistName.toLowerCase().includes(query);
+            if (!matchName && !matchArtist) return false;
+        }
+
+        if (selectedGenre) {
+            const g = (album.genreName || '').toLowerCase();
+            if (!g.includes(selectedGenre)) return false;
+        }
+
+        if (selectedFormat) {
+            const rawFormat = (album.ownedFormat || 'Non Posseduto').toLowerCase();
+            const isVinyl = rawFormat.includes('vinyl') || rawFormat.includes('vinile');
+            const isCd = rawFormat.includes('cd');
+
+            if (selectedFormat === 'possessed') {
+                if (!isVinyl && !isCd) return false;
+            } else if (selectedFormat === 'Vinyl') {
+                if (!isVinyl) return false;
+            } else if (selectedFormat === 'CD') {
+                if (!isCd) return false;
+            } else if (selectedFormat === 'Non Posseduto') {
+                if (isVinyl || isCd) return false;
+            }
+        }
+
+        const mark = album.mark !== null && album.mark !== undefined ? parseFloat(album.mark) : null;
+        if (minM !== null && (mark === null || mark < minM)) return false;
+        if (maxM !== null && (mark === null || mark > maxM)) return false;
+
+        if (startD || endD) {
+            if (!album.listenDate) return false;
+            const albumDate = new Date(album.listenDate);
+            if (startD && albumDate < startD) return false;
+            if (endD && albumDate > endD) return false;
+        }
+
+        return true;
+    });
+
+    applySort();
+    renderPage();
+}
+
+function applySort() {
+    filteredAlbums.sort((a, b) => {
+        if (activeSortChain.length === 0) {
+            const timeA = a.listenDate ? new Date(a.listenDate).getTime() : 0;
+            const timeB = b.listenDate ? new Date(b.listenDate).getTime() : 0;
+            if (timeB !== timeA) return timeB - timeA;
+            return (b.id || 0) - (a.id || 0);
+        }
+
+        for (const crit of activeSortChain) {
+            const isAsc = crit.dir === 'asc';
+            let valA = a[crit.field];
+            let valB = b[crit.field];
+
+            let diff = 0;
+
+            if (crit.field === 'listenDate') {
+                const timeA = valA ? new Date(valA).getTime() : 0;
+                const timeB = valB ? new Date(valB).getTime() : 0;
+                diff = isAsc ? timeA - timeB : timeB - timeA;
+            } else if (crit.field === 'mark') {
+                const numA = (valA !== null && valA !== undefined) ? parseFloat(valA) : -1;
+                const numB = (valB !== null && valB !== undefined) ? parseFloat(valB) : -1;
+                diff = isAsc ? numA - numB : numB - numA;
+            } else {
+                const strA = (valA || '').toString().toLowerCase();
+                const strB = (valB || '').toString().toLowerCase();
+                diff = isAsc ? strA.localeCompare(strB) : strB.localeCompare(strA);
+            }
+
+            if (diff !== 0) return diff;
+        }
+        return 0;
+    });
+}
+
+function renderPage() {
+    albumsGrid.innerHTML = '';
+    const total = filteredAlbums.length;
+
+    if (total === 0) {
+        emptyState.classList.remove('hidden');
+        pageInfo.innerText = 'Nessun album trovato';
+        if (pageSelect) {
+            pageSelect.innerHTML = '';
+            pageSelect.disabled = true;
+        }
+        prevPageBtn.disabled = true;
+        nextPageBtn.disabled = true;
+        return;
+    }
+
+    emptyState.classList.add('hidden');
+
+    const totalPages = Math.ceil(total / pageSize) || 1;
+    if (currentPage >= totalPages) currentPage = totalPages - 1;
+
+    const start = currentPage * pageSize;
+    const end = Math.min(start + pageSize, total);
+    const currentSlice = filteredAlbums.slice(start, end);
+
+    currentSlice.forEach(album => {
+        const card = document.createElement('div');
+        card.className = 'bg-cardBg border border-borderBg hover:border-slate-600 rounded-2xl overflow-hidden flex flex-col justify-between shadow-md transition duration-200 group';
+
+        const coverSrc = album.urlCover ? album.urlCover : FALLBACK_COVER;
+
+        card.innerHTML = `
+            <div>
+                <div class="relative aspect-square w-full overflow-hidden bg-slate-900">
+                    <img 
+                        src="${escapeHtml(coverSrc)}" 
+                        alt="${escapeHtml(album.albumName)}" 
+                        loading="lazy"
+                        onerror="this.onerror=null;this.src='${FALLBACK_COVER}'"
+                        class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                    />
+                    <div class="absolute top-2.5 right-2.5 drop-shadow-md">
+                        ${getMarkBadge(album.mark)}
+                    </div>
+                </div>
+
+                <div class="p-3.5 space-y-1">
+                    <h3 class="font-bold text-sm text-white line-clamp-1 group-hover:text-indigo-400 transition" title="${escapeHtml(album.albumName)}">
+                        ${escapeHtml(album.albumName)}
+                    </h3>
+                    <p class="text-xs text-slate-400 line-clamp-1 font-medium" title="${escapeHtml(album.artistName)}">
+                        ${escapeHtml(album.artistName)}
+                    </p>
+                    
+                    <div class="pt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400 font-mono">
+                        <i class="fa-regular fa-calendar text-[11px] text-indigo-400"></i>
+                        <span>${formatDateDisplay(album.listenDate)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 pt-2 border-t border-slate-800/80 space-y-2">
+                <div>
+                    ${getGenreBadge(album.genreName)}
+                </div>
+
+                <div class="flex items-center justify-between gap-1 pt-1">
+                    ${getFormatBadge(album.ownedFormat)}
+
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="editAlbum(${album.id})" class="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition" title="Modifica">
+                            <i class="fa-solid fa-pen-to-square text-xs"></i>
+                        </button>
+                        <button onclick="deleteAlbum(${album.id})" class="p-1.5 text-rose-400 hover:text-white bg-rose-950/40 hover:bg-rose-700 rounded-lg transition" title="Elimina">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        albumsGrid.appendChild(card);
+    });
+
+    updatePaginationControls(total, totalPages);
+}
+
+function updatePaginationControls(total, totalPages) {
+    if (!pageSelect) return;
+
+    pageSelect.innerHTML = '';
+    for (let i = 0; i < totalPages; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.innerText = `Pagina ${i + 1}`;
+        if (i === currentPage) opt.selected = true;
+        pageSelect.appendChild(opt);
+    }
+
+    pageSelect.disabled = totalPages <= 1;
+    pageInfo.innerText = `Pagina ${currentPage + 1} di ${totalPages} (${total} album)`;
+    prevPageBtn.disabled = currentPage <= 0;
+    nextPageBtn.disabled = currentPage >= totalPages - 1;
+}
+
+function getGenreBadge(genreName) {
+    const raw = (genreName || 'Altro').trim();
+    const g = raw.toLowerCase();
+
+    let icon = 'fa-compact-disc';
+    let style = 'bg-slate-800/90 text-slate-300 border-slate-700';
+
+    if (g.includes('rock') || g.includes('metal')) {
+        icon = 'fa-guitar';
+        style = 'bg-purple-950/80 text-purple-300 border-purple-800/70';
+    } else if (g.includes('elettronica') || g.includes('ambient') || g.includes('techno') || g.includes('dance')) {
+        icon = 'fa-bolt';
+        style = 'bg-cyan-950/80 text-cyan-300 border-cyan-800/70';
+    } else if (g.includes('hip hop') || g.includes('rap') || g.includes('trap')) {
+        icon = 'fa-microphone-lines';
+        style = 'bg-amber-950/80 text-amber-300 border-amber-800/70';
+    } else if (g.includes('pop') || g.includes('r&b') || g.includes('cantautorato')) {
+        icon = 'fa-music';
+        style = 'bg-pink-950/80 text-pink-300 border-pink-800/70';
+    } else if (g.includes('jazz') || g.includes('blues') || g.includes('soul') || g.includes('classica')) {
+        icon = 'fa-sax-hot';
+        style = 'bg-emerald-950/80 text-emerald-300 border-emerald-800/70';
+    }
+
+    return `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-lg border ${style} w-full truncate" title="${escapeHtml(raw)}">
+            <i class="fa-solid ${icon} text-[10px]"></i>
+            <span class="truncate">${escapeHtml(raw)}</span>
+        </span>
+    `;
+}
+
+function getMarkBadge(mark) {
+    if (mark === null || mark === undefined) return '';
+
+    const num = parseFloat(mark);
+    const displayValue = num % 1 === 0 ? num.toFixed(1) : num.toString();
+
+    // Scala campionata esattamente dalla nuova barra (da 0 a 10)
+    const stops = [
+        [180, 0, 30],    // 0: Rosso scuro / cremisi profondo
+        [212, 0, 40],    // 1: Rosso cremisi (#d40028)
+        [236, 10, 12],   // 2: Rosso (#ec0a0c)
+        [243, 55, 9],    // 3: Rosso-arancio (#f33709)
+        [248, 117, 1],   // 4: Arancio vivo (#f87501)
+        [248, 179, 0],   // 5: Ambra (#f8b300)
+        [250, 220, 0],   // 6: Giallo (#fadc00)
+        [204, 222, 14],  // 7: Verde lime (#ccde0e)
+        [138, 211, 33],  // 8: Verde brillante (#8ad321)
+        [68, 188, 55],   // 9: Verde intenso (#44bc37)
+        [19, 174, 72]    // 10: Verde smeraldo (#13ae48)
+    ];
+
+    const clamped = Math.max(0, Math.min(10, num));
+    const idx = Math.floor(clamped);
+    const frac = clamped - idx;
+
+    let r, g, b;
+    if (idx >= 10) {
+        [r, g, b] = stops[10];
+    } else {
+        const c1 = stops[idx];
+        const c2 = stops[idx + 1];
+        r = Math.round(c1[0] + (c2[0] - c1[0]) * frac);
+        g = Math.round(c1[1] + (c2[1] - c1[1]) * frac);
+        b = Math.round(c1[2] + (c2[2] - c1[2]) * frac);
+    }
+
+    const rgbColor = `rgb(${r}, ${g}, ${b})`;
+
+    // Luminanza relativa: testo scuro sul giallo e lime (5, 6, 7), bianco su rossi e verdi scuri
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b);
+    const textColor = luminance > 170 ? '#0f172a' : '#ffffff';
+
+    if (num >= 10.0) {
+        return `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black rounded-lg shadow-lg border border-emerald-300" style="background-color: ${rgbColor}; color: ${textColor};">
+                <span>🏅</span> 10.0
+            </span>
+        `;
+    }
+
+    return `
+        <span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-md shadow-sm" style="background-color: ${rgbColor}; color: ${textColor};">
+            ${displayValue}
+        </span>
+    `;
+}function getFormatBadge(format) {
+    const clean = (format || 'Non Posseduto').trim();
+
+    if (clean.toLowerCase() === 'vinyl' || clean.toLowerCase() === 'vinile') {
+        return `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 bg-purple-900/60 text-purple-300 border border-purple-700/80 rounded-md">💿 Vinyl</span>`;
+    }
+    if (clean.toUpperCase() === 'CD') {
+        return `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 bg-blue-900/60 text-blue-300 border border-blue-700/80 rounded-md">💿 CD</span>`;
+    }
+
+    return `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 bg-slate-900 text-slate-400 border border-slate-700 rounded-md">○ Non Posseduto</span>`;
+}
+
+function formatDateDisplay(dateStr) {
+    if (!dateStr) return 'N/D';
+    if (dateStr.includes('-')) {
+        const parts = dateStr.split('-');
+        if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return dateStr;
+}
+
+function formatDateForInput(dateStr) {
+    if (!dateStr) return '';
+    if (dateStr.includes('/')) {
+        const parts = dateStr.split('/');
+        if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+    return dateStr;
+}
+
+function openModal(album = null) {
+    if (album) {
+        modalTitle.innerText = 'Modifica Album';
+        modalAlbumId.value = album.id;
+        modalAlbumName.value = album.albumName || '';
+        modalArtistName.value = album.artistName || '';
+        modalGenreName.value = album.genreName || '';
+        modalMark.value = album.mark !== null && album.mark !== undefined ? album.mark : '';
+        modalListenDate.value = formatDateForInput(album.listenDate);
+        modalOwnedFormat.value = album.ownedFormat ? album.ownedFormat : 'Non Posseduto';
+        modalUrlCover.value = album.urlCover || '';
+    } else {
+        modalTitle.innerText = 'Nuovo Album';
+        albumForm.reset();
+        modalAlbumId.value = '';
+        modalOwnedFormat.value = 'Non Posseduto';
+    }
+    albumModal.classList.remove('hidden');
+}
+
+function closeModal() {
+    albumModal.classList.add('hidden');
+    albumForm.reset();
+}
+
+async function handleFormSubmit(e) {
+    e.preventDefault();
+
+    const id = modalAlbumId.value;
+    const markVal = modalMark.value !== '' ? parseFloat(modalMark.value) : null;
+
+    const payload = {
+        albumName: modalAlbumName.value.trim(),
+        artistName: modalArtistName.value.trim(),
+        genreName: modalGenreName.value.trim(),
+        mark: markVal,
+        listenDate: modalListenDate.value ? modalListenDate.value : null,
+        ownedFormat: modalOwnedFormat.value ? modalOwnedFormat.value : 'Non Posseduto',
+        urlCover: modalUrlCover.value.trim() ? modalUrlCover.value.trim() : null
+    };
+
+    try {
+        const url = id ? `/api/albums/${id}` : '/api/albums';
+        const method = id ? 'PUT' : 'POST';
+
+        const response = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.message || 'Errore durante il salvataggio');
+        }
+
+        showNotification(id ? 'Album aggiornato con successo!' : 'Album creato con successo!', 'success');
+        closeModal();
+        fetchAlbums();
+    } catch (err) {
+        showNotification(err.message, 'error');
+    }
+}
+
+async function editAlbum(id) {
+    try {
+        const response = await fetch(`/api/albums/${id}`);
+        if (!response.ok) throw new Error('Impossibile reperire i dati dell\'album');
+        const album = await response.json();
+        openModal(album);
+    } catch (err) {
+        showNotification(err.message, 'error');
+    }
+}
+
+async function deleteAlbum(id) {
+    if (!confirm('Sei sicuro di voler eliminare questo album?')) return;
+
+    try {
+        const response = await fetch(`/api/albums/${id}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error('Errore durante l\'eliminazione');
+
+        showNotification('Album eliminato!', 'success');
+        fetchAlbums();
+    } catch (err) {
+        showNotification(err.message, 'error');
+    }
+}
+
+async function handleCsvUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        showNotification('Importazione CSV in corso...', 'info');
+        const response = await fetch('/api/albums/import/csv', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.message || 'Errore durante l\'importazione del CSV');
+        }
+
+        const imported = await response.json();
+        showNotification(`Importati con successo ${imported.length} album!`, 'success');
+        csvFileInput.value = '';
+        fetchAlbums();
+    } catch (err) {
+        showNotification(err.message, 'error');
+        csvFileInput.value = '';
+    }
+}
+
+function showNotification(msg, type = 'info') {
+    notificationAlert.className = 'p-3 rounded-xl text-xs font-semibold flex items-center justify-between border shadow-sm';
+    if (type === 'success') {
+        notificationAlert.classList.add('bg-emerald-950/80', 'text-emerald-300', 'border-emerald-700');
+    } else if (type === 'error') {
+        notificationAlert.classList.add('bg-rose-950/80', 'text-rose-300', 'border-rose-700');
+    } else {
+        notificationAlert.classList.add('bg-indigo-950/80', 'text-indigo-300', 'border-indigo-700');
+    }
+    notificationMessage.innerText = msg;
+    notificationAlert.classList.remove('hidden');
+
+    setTimeout(() => {
+        notificationAlert.classList.add('hidden');
+    }, 4500);
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
