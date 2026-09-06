@@ -233,5 +233,52 @@ class AlbumServiceTest {
         verifyNoInteractions(albumRepository);
     }
 
+    @Test
+    void testSaveAlbumsBatchPersistsAllAndResolvesGenres() {
+        AlbumRequestDto dto1 = new AlbumRequestDto("Souvlaki", "Slowdive", null, 9.0, null, "Shoegaze", "Vinyl");
+        AlbumRequestDto dto2 = new AlbumRequestDto("Pygmalion", "Slowdive", null, 8.5, null, "Shoegaze", "CD");
+
+        Genre genre = new Genre();
+        genre.setId(1L);
+        genre.setName("Shoegaze");
+
+        when(genreRepository.findByNameIgnoreCase("Shoegaze")).thenReturn(Optional.of(genre));
+        when(albumRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<AlbumResponseDto> result = albumService.saveAlbumsBatch(List.of(dto1, dto2));
+
+        assertThat(result).hasSize(2);
+        assertThat(result.get(0).albumName()).isEqualTo("Souvlaki");
+        assertThat(result.get(1).albumName()).isEqualTo("Pygmalion");
+        verify(genreRepository, times(1)).findByNameIgnoreCase("Shoegaze");
+        verify(albumRepository, times(1)).saveAll(anyList());
+    }
+
+    @Test
+    void testSaveAlbumsBatchWhenEmptyOrNullReturnsEmptyList() {
+        List<AlbumResponseDto> fromNull = albumService.saveAlbumsBatch(null);
+        List<AlbumResponseDto> fromEmpty = albumService.saveAlbumsBatch(List.of());
+
+        assertThat(fromNull).isEmpty();
+        assertThat(fromEmpty).isEmpty();
+        verifyNoInteractions(albumRepository);
+        verifyNoInteractions(genreRepository);
+    }
+
+    @Test
+    void testGetAllAlbumsListReturnsUnpagedDtoList() {
+        Album album = new Album();
+        album.setAlbumName("Dummy");
+        album.setArtistName("Portishead");
+
+        when(albumRepository.findAll()).thenReturn(List.of(album));
+
+        List<AlbumResponseDto> result = albumService.getAllAlbumsList();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().albumName()).isEqualTo("Dummy");
+        verify(albumRepository, times(1)).findAll();
+    }
+
 
 }

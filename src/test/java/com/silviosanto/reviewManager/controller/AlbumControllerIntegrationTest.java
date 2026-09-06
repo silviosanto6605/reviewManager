@@ -12,16 +12,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -191,4 +192,31 @@ class AlbumControllerIntegrationTest {
 
     }
 
+    @Test
+    void testImportAndExportCsvIntegrationFlow() throws Exception {
+        String csvContent = """
+            albumName,artistName,listenDate,mark,urlCover,genreName,ownedFormat
+            Loveless,My Bloody Valentine,04/11/1991,9.5,http://cover.jpg,Shoegaze,Vinyl
+            """;
+
+        MockMultipartFile multipartFile = new MockMultipartFile(
+                "file", "albums.csv", "text/csv", csvContent.getBytes(StandardCharsets.UTF_8)
+        );
+
+        // 1. Import
+        mockMvc.perform(multipart("/api/albums/import/csv").file(multipartFile))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].albumName").value("Loveless"))
+                .andExpect(jsonPath("$[0].genreName").value("Shoegaze"));
+
+        assertThat(albumRepository.count()).isEqualTo(1);
+
+        // 2. Export
+        mockMvc.perform(get("/api/albums/export/csv"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=albums.csv"))
+                .andExpect(content().contentType("text/csv"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Loveless,My Bloody Valentine,04/11/1991,9.5")));
+    }
 }

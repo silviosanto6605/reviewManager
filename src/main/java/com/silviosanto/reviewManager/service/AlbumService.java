@@ -7,16 +7,22 @@ import com.silviosanto.reviewManager.model.Album;
 import com.silviosanto.reviewManager.model.Genre;
 import com.silviosanto.reviewManager.repository.AlbumRepository;
 import com.silviosanto.reviewManager.repository.GenreRepository;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class AlbumService {
 
     private final AlbumRepository albumRepository;
     private final GenreRepository genreRepository;
+
 
     public AlbumService(AlbumRepository albumRepository, GenreRepository genreRepository) {
         this.albumRepository = albumRepository;
@@ -74,6 +80,37 @@ public class AlbumService {
 
         Album updatedAlbum = albumRepository.save(album);
         return AlbumResponseDto.fromEntity(updatedAlbum);
+    }
+
+
+    @Transactional
+    public List<AlbumResponseDto> saveAlbumsBatch(List<AlbumRequestDto> dtos) {
+        if (dtos == null || dtos.isEmpty()) {
+            return List.of();
+        }
+
+        Map<String, Genre> genreCache = new HashMap<>();
+
+        List<Album> albumsToSave = dtos.stream().map(dto -> {
+            if (dto == null) {
+                throw new IllegalArgumentException("DTO cannot be null");
+            }
+            String cleanGenre = (dto.genreName() != null) ? dto.genreName().trim() : "";
+            Genre genre = genreCache.computeIfAbsent(cleanGenre, this::resolveGenre);
+            return dto.toEntity(genre);
+        }).toList();
+
+        return albumRepository.saveAll(albumsToSave)
+                .stream()
+                .map(AlbumResponseDto::fromEntity)
+                .toList();
+    }
+
+    public List<AlbumResponseDto> getAllAlbumsList() {
+        return albumRepository.findAll()
+                .stream()
+                .map(AlbumResponseDto::fromEntity)
+                .toList();
     }
 
     private Genre resolveGenre(String genreName) {

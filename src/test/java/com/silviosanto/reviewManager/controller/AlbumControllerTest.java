@@ -4,6 +4,7 @@ import com.silviosanto.reviewManager.dto.AlbumRequestDto;
 import com.silviosanto.reviewManager.dto.AlbumResponseDto;
 import com.silviosanto.reviewManager.exception.ResourceNotFoundException;
 import com.silviosanto.reviewManager.service.AlbumService;
+import com.silviosanto.reviewManager.service.CsvService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -12,10 +13,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -24,6 +28,8 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @WebMvcTest(AlbumController.class)
 class AlbumControllerTest {
@@ -36,6 +42,9 @@ class AlbumControllerTest {
 
     @MockitoBean
     private AlbumService albumService;
+
+    @MockitoBean
+    private CsvService csvService;
 
     @Test
     void testGetAllAlbumsWithQueryParamsReturnsPagedListAndStatusOk() throws Exception {
@@ -230,5 +239,44 @@ class AlbumControllerTest {
 
         verify(albumService, times(1)).updateAlbum(eq(id), any(AlbumRequestDto.class));
 
+    }
+
+    @Test
+    void testImportCsvReturnsCreatedAndList() throws Exception {
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "albums.csv", "text/csv", "dummy content".getBytes(StandardCharsets.UTF_8)
+        );
+        AlbumRequestDto requestDto = new AlbumRequestDto("Souvlaki", "Slowdive", null, 9.0, null, "Shoegaze", "Vinyl");
+        AlbumResponseDto responseDto = new AlbumResponseDto(1L, "Souvlaki", "Slowdive", null, 9.0, null, "Shoegaze", "Vinyl");
+
+        when(csvService.parseCsv(any())).thenReturn(List.of(requestDto));
+        when(albumService.saveAlbumsBatch(anyList())).thenReturn(List.of(responseDto));
+
+        mockMvc.perform(multipart("/api/albums/import/csv").file(file))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.size()").value(1))
+                .andExpect(jsonPath("$[0].albumName").value("Souvlaki"));
+
+        verify(csvService, times(1)).parseCsv(any());
+        verify(albumService, times(1)).saveAlbumsBatch(anyList());
+    }
+
+    @Test
+    void testExportCsvReturnsCsvFileAttachment() throws Exception {
+        AlbumResponseDto responseDto = new AlbumResponseDto(1L, "Dummy", "Portishead", null, 9.0, null, "Trip Hop", "CD");
+        String csvOutput = "id,albumName,artistName,listenDate,mark,urlCover,genreName,ownedFormat\n1,Dummy,Portishead,,9.0,,Trip Hop,CD\n";
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(csvOutput.getBytes(StandardCharsets.UTF_8));
+
+        when(albumService.getAllAlbumsList()).thenReturn(List.of(responseDto));
+        when(csvService.writeCsv(anyList())).thenReturn(inputStream);
+
+        mockMvc.perform(get("/api/albums/export/csv"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=albums.csv"))
+                .andExpect(content().contentType("text/csv"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1,Dummy,Portishead,,9.0,,Trip Hop,CD")));
+
+        verify(albumService, times(1)).getAllAlbumsList();
+        verify(csvService, times(1)).writeCsv(anyList());
     }
 }
