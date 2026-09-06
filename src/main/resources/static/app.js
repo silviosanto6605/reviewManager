@@ -430,19 +430,18 @@ function getMarkBadge(mark) {
     const num = parseFloat(mark);
     const displayValue = num % 1 === 0 ? num.toFixed(1) : num.toString();
 
-    // Scala campionata esattamente dalla nuova barra (da 0 a 10)
     const stops = [
-        [180, 0, 30],    // 0: Rosso scuro / cremisi profondo
-        [212, 0, 40],    // 1: Rosso cremisi (#d40028)
-        [236, 10, 12],   // 2: Rosso (#ec0a0c)
-        [243, 55, 9],    // 3: Rosso-arancio (#f33709)
-        [248, 117, 1],   // 4: Arancio vivo (#f87501)
-        [248, 179, 0],   // 5: Ambra (#f8b300)
-        [250, 220, 0],   // 6: Giallo (#fadc00)
-        [204, 222, 14],  // 7: Verde lime (#ccde0e)
-        [138, 211, 33],  // 8: Verde brillante (#8ad321)
-        [68, 188, 55],   // 9: Verde intenso (#44bc37)
-        [19, 174, 72]    // 10: Verde smeraldo (#13ae48)
+        [180, 0, 30],
+        [212, 0, 40],
+        [236, 10, 12],
+        [243, 55, 9],
+        [248, 117, 1],
+        [248, 179, 0],
+        [250, 220, 0],
+        [204, 222, 14],
+        [138, 211, 33],
+        [68, 188, 55],
+        [19, 174, 72]
     ];
 
     const clamped = Math.max(0, Math.min(10, num));
@@ -461,8 +460,6 @@ function getMarkBadge(mark) {
     }
 
     const rgbColor = `rgb(${r}, ${g}, ${b})`;
-
-    // Luminanza relativa: testo scuro sul giallo e lime (5, 6, 7), bianco su rossi e verdi scuri
     const luminance = (0.299 * r + 0.587 * g + 0.114 * b);
     const textColor = luminance > 170 ? '#0f172a' : '#ffffff';
 
@@ -479,7 +476,9 @@ function getMarkBadge(mark) {
             ${displayValue}
         </span>
     `;
-}function getFormatBadge(format) {
+}
+
+function getFormatBadge(format) {
     const clean = (format || 'Non Posseduto').trim();
 
     if (clean.toLowerCase() === 'vinyl' || clean.toLowerCase() === 'vinile') {

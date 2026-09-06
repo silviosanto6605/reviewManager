@@ -4,6 +4,8 @@ import com.silviosanto.reviewManager.dto.AlbumRequestDto;
 import com.silviosanto.reviewManager.dto.AlbumResponseDto;
 import com.silviosanto.reviewManager.service.AlbumService;
 import com.silviosanto.reviewManager.service.CsvService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
@@ -23,6 +25,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/albums")
+@Tag(name = "Albums", description = "API per la gestione della collezione e delle recensioni musicali")
 public class AlbumController {
     private final AlbumService albumService;
     private final CsvService csvService;
@@ -33,6 +36,7 @@ public class AlbumController {
     }
 
     @GetMapping
+    @Operation(summary = "Recupera la lista paginata degli album con filtri")
     public Page<AlbumResponseDto> getAllAlbums(
             @RequestParam(required = false) String genre,
             @RequestParam(required = false) Double minMark,
@@ -43,18 +47,21 @@ public class AlbumController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Inserisce un nuovo album")
     public AlbumResponseDto createAlbum(@Valid @RequestBody AlbumRequestDto albumRequestDto){
         return albumService.saveAlbumFromDto(albumRequestDto);
     }
 
     @PostMapping(value = "/import/csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Importa massivamente gli album da file CSV")
     public List<AlbumResponseDto> importCsv(@RequestParam("file") MultipartFile file) {
         List<AlbumRequestDto> dtos = csvService.parseCsv(file);
         return albumService.saveAlbumsBatch(dtos);
     }
 
     @GetMapping(value = "/export/csv", produces = "text/csv")
+    @Operation(summary = "Esporta tutti gli album presenti in formato CSV")
     public ResponseEntity<Resource> exportCsv() {
         List<AlbumResponseDto> albums = albumService.getAllAlbumsList();
         ByteArrayInputStream stream = csvService.writeCsv(albums);
@@ -67,19 +74,21 @@ public class AlbumController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Recupera un singolo album tramite ID")
     public AlbumResponseDto getAlbumById(@PathVariable Long id){
         return albumService.getAlbumById(id);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Elimina un album tramite ID")
     public void deleteAlbum(@PathVariable Long id){
         albumService.deleteAlbum(id);
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Aggiorna un album esistente")
     public AlbumResponseDto updateAlbum(@PathVariable Long id, @Valid @RequestBody AlbumRequestDto albumRequestDto) {
         return albumService.updateAlbum(id, albumRequestDto);
     }
-
 }
