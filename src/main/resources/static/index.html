@@ -37,7 +37,7 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-            <button id="openNewAlbumBtn" class="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold rounded-lg shadow transition">
+            <button id="openNewAlbumBtn" class="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold rounded-lg shadow transition cursor-pointer">
                 <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nuovo Album</span>
             </button>
 
@@ -50,7 +50,6 @@
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 w-full flex-1 space-y-4">
     <div class="bg-cardBg border border-borderBg rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-3">
-
         <!-- Barra di Ricerca e Selettori Rapidi -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-center">
             <div class="relative w-full lg:col-span-5">
@@ -63,14 +62,9 @@
                 <i class="fa-solid fa-magnifying-glass absolute right-3 top-3 text-slate-500 text-xs pointer-events-none"></i>
             </div>
 
+            <!-- Popolato dinamicamente da app.js -->
             <select id="genreSelect" class="w-full lg:col-span-3 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 sm:py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer">
                 <option value="">Tutti i generi</option>
-                <option value="Rock">🎸 Rock</option>
-                <option value="Elettronica/Ambient">⚡ Elettronica/Ambient</option>
-                <option value="Pop/R&B/Cantautorato">🎵 Pop/Cantautorato</option>
-                <option value="Hip Hop/Rap">🎤 Hip Hop/Rap</option>
-                <option value="Jazz/Soul/Classica">🎷 Jazz/Classica</option>
-                <option value="Altro">💿 Altro</option>
             </select>
 
             <select id="formatSelect" class="w-full lg:col-span-2 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 sm:py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer">
@@ -81,7 +75,7 @@
                 <option value="Non Posseduto">Non Posseduto</option>
             </select>
 
-            <button id="toggleAdvancedFiltersBtn" class="w-full sm:col-span-2 lg:col-span-2 px-3 py-2 sm:py-2.5 bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-amber-300 border border-amber-500/30 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition">
+            <button id="toggleAdvancedFiltersBtn" class="w-full sm:col-span-2 lg:col-span-2 px-3 py-2 sm:py-2.5 bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-amber-300 border border-amber-500/30 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
                 <i class="fa-solid fa-sliders text-xs"></i> <span>Filtri</span>
             </button>
         </div>
@@ -109,39 +103,39 @@
             </div>
 
             <div class="flex justify-end pt-1">
-                <button id="resetFiltersBtn" class="w-full sm:w-auto px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-rose-300 border border-slate-700/80 hover:border-rose-900 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition">
+                <button id="resetFiltersBtn" class="w-full sm:w-auto px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-rose-300 border border-slate-700/80 hover:border-rose-900 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
                     <i class="fa-solid fa-eraser"></i> Resetta Filtri
                 </button>
             </div>
         </div>
 
-        <!-- Sezione Ordinamento: scrollabile orizzontalmente su smartphone -->
+        <!-- Sezione Ordinamento -->
         <div class="pt-3 border-t border-slate-800 flex items-center gap-2 text-xs overflow-x-auto pb-1 no-scrollbar">
             <span class="text-slate-400 font-semibold shrink-0 flex items-center gap-1">
                 <i class="fa-solid fa-arrow-down-up-across-line text-indigo-400"></i> Ordina:
             </span>
 
-            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent"
+            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer"
                     data-field="listenDate" data-default="desc" data-label="Data">
                 <i class="fa-regular fa-calendar text-[11px]"></i> <span>Data</span>
             </button>
 
-            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent"
+            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer"
                     data-field="mark" data-default="desc" data-label="Voto">
                 <i class="fa-solid fa-star text-amber-400 text-[11px]"></i> <span>Voto</span>
             </button>
 
-            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent"
+            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer"
                     data-field="albumName" data-default="asc" data-label="Titolo">
                 <i class="fa-solid fa-music text-[11px]"></i> <span>Titolo</span>
             </button>
 
-            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent"
+            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer"
                     data-field="artistName" data-default="asc" data-label="Artista">
                 <i class="fa-solid fa-user text-[11px]"></i> <span>Artista</span>
             </button>
 
-            <button id="resetSortBtn" class="shrink-0 px-2 py-1.5 text-slate-500 hover:text-slate-300 transition text-[11px] ml-auto flex items-center gap-1" title="Ripristina">
+            <button id="resetSortBtn" class="shrink-0 px-2 py-1.5 text-slate-500 hover:text-slate-300 transition text-[11px] ml-auto flex items-center gap-1 cursor-pointer" title="Ripristina">
                 <i class="fa-solid fa-arrow-rotate-left"></i> Reset
             </button>
         </div>
@@ -150,22 +144,22 @@
     <!-- Banner Notifica -->
     <div id="notificationAlert" class="hidden p-3 rounded-xl text-xs font-semibold flex items-center justify-between border shadow-sm">
         <span id="notificationMessage" class="truncate"></span>
-        <button onclick="document.getElementById('notificationAlert').classList.add('hidden')" class="text-xs ml-3 shrink-0">
+        <button onclick="document.getElementById('notificationAlert').classList.add('hidden')" class="text-xs ml-3 shrink-0 cursor-pointer">
             <i class="fa-solid fa-xmark"></i>
         </button>
     </div>
 
-    <!-- Griglia Responsive: 2 colonne su smartphone, scalando fino a 5 su desktop -->
+    <!-- Griglia responsive -->
     <div id="albumsGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5"></div>
 
     <!-- Stato Vuoto -->
     <div id="emptyState" class="hidden text-center py-16 sm:py-20 bg-cardBg/40 border border-borderBg rounded-2xl px-4">
         <i class="fa-solid fa-compact-disc text-slate-600 text-4xl sm:text-5xl mb-3"></i>
-        <p class="text-sm sm:text-base font-semibold text-slate-300">Nessun album corrisponde ai filtri impostati</p>
+        <p class="text-sm sm:base font-semibold text-slate-300">Nessun album corrisponde ai filtri impostati</p>
         <p class="text-xs text-slate-500 mt-1">Prova a reimpostare i criteri di ricerca</p>
     </div>
 
-    <!-- Paginazione Responsive -->
+    <!-- Paginazione -->
     <div id="paginationBar" class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-borderBg pt-4 pb-6 text-xs text-slate-400">
         <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
             <span id="pageInfo">Pagina 1 di 1</span>
@@ -176,10 +170,10 @@
         </div>
 
         <div class="flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-end">
-            <button id="prevPageBtn" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 bg-cardBg border border-borderBg hover:bg-slate-800 active:scale-95 disabled:opacity-40 rounded-lg transition font-medium flex items-center gap-1.5">
+            <button id="prevPageBtn" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 bg-cardBg border border-borderBg hover:bg-slate-800 active:scale-95 disabled:opacity-40 rounded-lg transition font-medium flex items-center gap-1.5 cursor-pointer">
                 <i class="fa-solid fa-chevron-left text-[10px]"></i> Precedente
             </button>
-            <button id="nextPageBtn" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 bg-cardBg border border-borderBg hover:bg-slate-800 active:scale-95 disabled:opacity-40 rounded-lg transition font-medium flex items-center gap-1.5">
+            <button id="nextPageBtn" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 bg-cardBg border border-borderBg hover:bg-slate-800 active:scale-95 disabled:opacity-40 rounded-lg transition font-medium flex items-center gap-1.5 cursor-pointer">
                 Successiva <i class="fa-solid fa-chevron-right text-[10px]"></i>
             </button>
         </div>
@@ -203,7 +197,7 @@
     </footer>
 </main>
 
-<!-- Modale Manutenzione -->
+<!-- Modale Manutenzione Database -->
 <div id="maintenanceModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
     <div class="bg-cardBg border border-borderBg rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         <div class="px-5 py-3.5 border-b border-borderBg flex justify-between items-center bg-cardInner/60 shrink-0">
@@ -213,14 +207,14 @@
                 </div>
                 <h3 class="text-sm font-bold text-white">Manutenzione Database</h3>
             </div>
-            <button id="closeMaintenanceBtn" class="text-slate-400 hover:text-white p-1">
+            <button id="closeMaintenanceBtn" class="text-slate-400 hover:text-white p-1 cursor-pointer">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
         </div>
 
         <div class="p-5 space-y-3 overflow-y-auto">
             <p class="text-xs text-slate-400 leading-relaxed">
-                Gestisci backup, caricamento massivo e reset del catalogo.
+                Gestisci backup, caricamento massivo, generi e azzeramento catalogo.
             </p>
 
             <div class="space-y-2.5">
@@ -240,8 +234,19 @@
                         <div class="text-xs font-bold text-slate-200">Export CSV</div>
                         <div class="text-[11px] text-slate-400 truncate">Scarica backup completo</div>
                     </div>
-                    <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium rounded-lg transition shrink-0">
+                    <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium rounded-lg transition shrink-0 cursor-pointer">
                         <i class="fa-solid fa-file-arrow-down text-emerald-400"></i> Esporta
+                    </button>
+                </div>
+
+                <!-- Gestione Generi -->
+                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-slate-200">Gestione Generi</div>
+                        <div class="text-[11px] text-slate-400 truncate">Personalizza colori e nomi</div>
+                    </div>
+                    <button id="openGenresListBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-700/60 text-xs font-medium rounded-lg transition shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-palette"></i> Gestisci
                     </button>
                 </div>
 
@@ -258,7 +263,25 @@
         </div>
 
         <div class="px-5 py-3 border-t border-borderBg bg-cardInner/30 flex justify-end shrink-0">
-            <button type="button" id="closeMaintenanceFooterBtn" class="w-full sm:w-auto px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition">Chiudi</button>
+            <button type="button" id="closeMaintenanceFooterBtn" class="w-full sm:w-auto px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition cursor-pointer">Chiudi</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modale Gestione Generi (Colore e Nome) -->
+<div id="genresModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-cardBg border border-borderBg rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+        <div class="px-5 py-3.5 border-b border-borderBg flex justify-between items-center bg-cardInner/60 shrink-0">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-palette text-indigo-400"></i> Gestione Generi Musicali
+            </h3>
+            <button id="closeGenresModalBtn" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+        </div>
+        <div class="p-4 overflow-y-auto flex-1 space-y-2.5" id="genresListContainer"></div>
+        <div class="px-5 py-3 border-t border-borderBg bg-cardInner/30 flex justify-end shrink-0">
+            <button type="button" id="closeGenresModalFooterBtn" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition cursor-pointer">Chiudi</button>
         </div>
     </div>
 </div>
@@ -268,7 +291,7 @@
     <div class="bg-cardBg border border-borderBg rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-in fade-in">
         <div class="px-5 py-3.5 border-b border-borderBg flex justify-between items-center bg-cardInner/60 shrink-0">
             <h3 id="modalTitle" class="text-sm font-bold text-white">Nuovo Album</h3>
-            <button id="closeModalBtn" class="text-slate-400 hover:text-white p-1">
+            <button id="closeModalBtn" class="text-slate-400 hover:text-white p-1 cursor-pointer">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
         </div>
@@ -288,8 +311,9 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">Genere *</label>
-                    <input type="text" id="modalGenreName" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" placeholder="es. Rock, Shoegaze...">
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Genere * (Scegli o digita nuovo)</label>
+                    <input list="availableGenresList" id="modalGenreName" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" placeholder="es. Rock, Shoegaze..." autocomplete="off">
+                    <datalist id="availableGenresList"></datalist>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Voto (0.00 - 10.00)</label>
@@ -318,8 +342,8 @@
             </div>
 
             <div class="pt-3 flex justify-end gap-2 border-t border-borderBg">
-                <button type="button" id="cancelModalBtn" class="flex-1 sm:flex-initial px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium transition">Annulla</button>
-                <button type="submit" class="flex-1 sm:flex-initial px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition">Salva</button>
+                <button type="button" id="cancelModalBtn" class="flex-1 sm:flex-initial px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium transition cursor-pointer">Annulla</button>
+                <button type="submit" class="flex-1 sm:flex-initial px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition cursor-pointer">Salva</button>
             </div>
         </form>
     </div>

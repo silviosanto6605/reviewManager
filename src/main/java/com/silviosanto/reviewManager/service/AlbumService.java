@@ -158,6 +158,7 @@ public class AlbumService {
                 .orElseGet(() -> {
                     Genre newGenre = new Genre();
                     newGenre.setName(genreName.trim());
+                    newGenre.setColor("#6366f1");
                     return genreRepository.save(newGenre);
                 });
     }

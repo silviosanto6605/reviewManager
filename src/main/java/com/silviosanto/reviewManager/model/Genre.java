@@ -13,7 +13,15 @@ public class Genre {
     @Column(nullable = false, unique = true)
     private String name;
 
-    public Genre(){}
+    @Column(nullable = false)
+    private String color = "#6366f1";
+
+    public Genre() {}
+
+    public Genre(String name, String color) {
+        this.name = name;
+        this.color = color;
+    }
 
     public Long getId() {
         return id;
@@ -27,7 +35,15 @@ public class Genre {
         return name;
     }
 
-    public void setName(String nome) {
-        this.name = nome;
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getColor() {
+        return color;
+    }
+
+    public void setColor(String color) {
+        this.color = color;
     }
 }

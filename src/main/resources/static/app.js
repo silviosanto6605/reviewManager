@@ -4,6 +4,7 @@ let currentPage = 0;
 const pageSize = 15;
 let allLoadedAlbums = [];
 let filteredAlbums = [];
+let allLoadedGenres = [];
 
 let activeSortChain = [
     { field: 'listenDate', dir: 'desc', label: 'Data', defaultDir: 'desc' }
@@ -38,6 +39,7 @@ const modalAlbumId = document.getElementById('modalAlbumId');
 const modalAlbumName = document.getElementById('modalAlbumName');
 const modalArtistName = document.getElementById('modalArtistName');
 const modalGenreName = document.getElementById('modalGenreName');
+const availableGenresList = document.getElementById('availableGenresList');
 const modalMark = document.getElementById('modalMark');
 const modalListenDate = document.getElementById('modalListenDate');
 const modalOwnedFormat = document.getElementById('modalOwnedFormat');
@@ -52,10 +54,18 @@ const resetDbBtn = document.getElementById('resetDbBtn');
 const csvFileInput = document.getElementById('csvFileInput');
 const exportCsvBtn = document.getElementById('exportCsvBtn');
 
+// Modale Generi
+const openGenresListBtn = document.getElementById('openGenresListBtn');
+const genresModal = document.getElementById('genresModal');
+const closeGenresModalBtn = document.getElementById('closeGenresModalBtn');
+const closeGenresModalFooterBtn = document.getElementById('closeGenresModalFooterBtn');
+const genresListContainer = document.getElementById('genresListContainer');
+
 const notificationAlert = document.getElementById('notificationAlert');
 const notificationMessage = document.getElementById('notificationMessage');
 
 document.addEventListener('DOMContentLoaded', () => {
+    fetchGenres();
     fetchAlbums();
     initMultiSort();
 
@@ -121,49 +131,133 @@ document.addEventListener('DOMContentLoaded', () => {
     albumForm.addEventListener('submit', handleFormSubmit);
 
     // Eventi Modale Manutenzione
-    if (openMaintenanceBtn) openMaintenanceBtn.addEventListener('click', openMaintenanceModal);
-    if (closeMaintenanceBtn) closeMaintenanceBtn.addEventListener('click', closeMaintenanceModal);
-    if (closeMaintenanceFooterBtn) closeMaintenanceFooterBtn.addEventListener('click', closeMaintenanceModal);
+    if (openMaintenanceBtn) openMaintenanceBtn.addEventListener('click', () => maintenanceModal.classList.remove('hidden'));
+    if (closeMaintenanceBtn) closeMaintenanceBtn.addEventListener('click', () => maintenanceModal.classList.add('hidden'));
+    if (closeMaintenanceFooterBtn) closeMaintenanceFooterBtn.addEventListener('click', () => maintenanceModal.classList.add('hidden'));
     if (resetDbBtn) resetDbBtn.addEventListener('click', handleResetDatabase);
+
+    // Eventi Modale Generi
+    if (openGenresListBtn) {
+        openGenresListBtn.addEventListener('click', () => {
+            renderGenresList();
+            genresModal.classList.remove('hidden');
+        });
+    }
+    if (closeGenresModalBtn) closeGenresModalBtn.addEventListener('click', () => genresModal.classList.add('hidden'));
+    if (closeGenresModalFooterBtn) closeGenresModalFooterBtn.addEventListener('click', () => genresModal.classList.add('hidden'));
 
     // Eventi Import / Export
     if (csvFileInput) csvFileInput.addEventListener('change', handleCsvUpload);
     if (exportCsvBtn) exportCsvBtn.addEventListener('click', () => window.location.href = '/api/albums/export/csv');
 });
 
-function openMaintenanceModal() {
-    maintenanceModal.classList.remove('hidden');
-}
-
-function closeMaintenanceModal() {
-    maintenanceModal.classList.add('hidden');
-}
-
-async function handleResetDatabase() {
-    const confirmFirst = confirm("Sei sicuro di voler azzerare l'intero database? Tutti gli album e i generi verranno eliminati definitivamente.");
-    if (!confirmFirst) return;
-
-    const confirmSecond = confirm("ATTENZIONE: Operazione irreversibile. Procedere con la cancellazione totale?");
-    if (!confirmSecond) return;
-
+async function fetchGenres() {
     try {
-        showNotification("Azzeramento del database in corso...", "info");
-        const response = await fetch('/api/albums/reset', {
-            method: 'DELETE'
+        const response = await fetch('/api/genres');
+        if (!response.ok) return;
+        allLoadedGenres = await response.json();
+
+        // 1. Aggiorna la select dei filtri mantenendo l'eventuale selezione attuale
+        const currentSelected = genreSelect.value;
+        genreSelect.innerHTML = '<option value="">Tutti i generi</option>';
+        allLoadedGenres.forEach(g => {
+            const opt = document.createElement('option');
+            opt.value = g.name;
+            opt.innerText = g.name;
+            if (g.name === currentSelected) opt.selected = true;
+            genreSelect.appendChild(opt);
         });
 
-        if (response.ok) {
-            showNotification("Database azzerato con successo!", "success");
-            closeMaintenanceModal();
-            allLoadedAlbums = [];
-            filteredAlbums = [];
-            applyFiltersAndRender(true);
-        } else {
-            showNotification(`Errore durante l'azzeramento (Status ${response.status})`, "error");
-        }
+        // 2. Aggiorna il datalist per l'input dell'album
+        availableGenresList.innerHTML = '';
+        allLoadedGenres.forEach(g => {
+            const opt = document.createElement('option');
+            opt.value = g.name;
+            availableGenresList.appendChild(opt);
+        });
     } catch (err) {
-        console.error("Errore di rete durante il reset:", err);
-        showNotification("Impossibile contattare il server per l'azzeramento.", "error");
+        console.error("Errore fetch generi:", err);
+    }
+}
+
+function renderGenresList() {
+    genresListContainer.innerHTML = '';
+    if (allLoadedGenres.length === 0) {
+        genresListContainer.innerHTML = '<p class="text-xs text-slate-500">Nessun genere presente.</p>';
+        return;
+    }
+
+    allLoadedGenres.forEach(genre => {
+        const row = document.createElement('div');
+        row.className = 'p-3 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-2.5';
+
+        const isDefault = genre.name.trim().toLowerCase() === 'altro';
+        const currentColor = genre.color || '#6366f1';
+
+        row.innerHTML = `
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+                <input type="color" id="genre-color-${genre.id}" value="${currentColor}" 
+                       class="w-8 h-8 rounded border border-slate-700 bg-transparent cursor-pointer shrink-0" title="Colore Genere" />
+                <input type="text" id="genre-input-${genre.id}" value="${escapeHtml(genre.name)}" 
+                       class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 w-full focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="saveGenreDetails(${genre.id})" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition cursor-pointer" title="Salva">
+                    <i class="fa-solid fa-check"></i>
+                </button>
+                ${!isDefault ? `
+                    <button onclick="deleteGenre(${genre.id})" class="px-2.5 py-1.5 bg-rose-950 hover:bg-rose-900 text-rose-300 text-xs rounded-lg transition cursor-pointer" title="Elimina (assegna ad 'Altro')">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                ` : '<span class="text-[10px] text-slate-500 italic px-2">Default</span>'}
+            </div>
+        `;
+        genresListContainer.appendChild(row);
+    });
+}
+
+async function saveGenreDetails(id) {
+    const nameInput = document.getElementById(`genre-input-${id}`);
+    const colorInput = document.getElementById(`genre-color-${id}`);
+
+    const newName = nameInput ? nameInput.value.trim() : '';
+    const newColor = colorInput ? colorInput.value : '#6366f1';
+
+    if (!newName) {
+        showNotification("Il nome del genere non può essere vuoto", "error");
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/genres/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: newName, color: newColor })
+        });
+        if (!response.ok) throw new Error("Errore durante l'aggiornamento del genere");
+
+        showNotification("Genere aggiornato con successo!", "success");
+        await fetchGenres();
+        await fetchAlbums();
+        renderGenresList();
+    } catch (e) {
+        showNotification(e.message, "error");
+    }
+}
+
+async function deleteGenre(id) {
+    if (!confirm("Sei sicuro di voler eliminare questo genere? Gli album collegati verranno associati ad 'Altro'.")) return;
+
+    try {
+        const response = await fetch(`/api/genres/${id}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error("Errore durante l'eliminazione del genere");
+
+        showNotification("Genere eliminato. Album collegati assegnati ad 'Altro'.", "success");
+        await fetchGenres();
+        await fetchAlbums();
+        renderGenresList();
+    } catch (e) {
+        showNotification(e.message, "error");
     }
 }
 
@@ -177,6 +271,33 @@ async function fetchAlbums() {
         applyFiltersAndRender(true);
     } catch (err) {
         showNotification(err.message, 'error');
+    }
+}
+
+async function handleResetDatabase() {
+    const confirmFirst = confirm("Sei sicuro di voler azzerare l'intero database? Tutti gli album e i generi verranno eliminati definitivamente.");
+    if (!confirmFirst) return;
+
+    const confirmSecond = confirm("ATTENZIONE: Operazione irreversibile. Procedere con la cancellazione totale?");
+    if (!confirmSecond) return;
+
+    try {
+        showNotification("Azzeramento del database in corso...", "info");
+        const response = await fetch('/api/albums/reset', { method: 'DELETE' });
+
+        if (response.ok) {
+            showNotification("Database azzerato con successo!", "success");
+            maintenanceModal.classList.add('hidden');
+            allLoadedAlbums = [];
+            filteredAlbums = [];
+            await fetchGenres();
+            applyFiltersAndRender(true);
+        } else {
+            showNotification(`Errore durante l'azzeramento (Status ${response.status})`, "error");
+        }
+    } catch (err) {
+        console.error("Errore azzeramento:", err);
+        showNotification("Impossibile contattare il server per l'azzeramento.", "error");
     }
 }
 
@@ -237,10 +358,10 @@ function updateSortButtonsUI() {
                 ? `<span class="bg-indigo-950 text-indigo-200 border border-indigo-400 text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-black">${index + 1}</span>`
                 : '';
 
-            btn.className = 'multi-sort-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium flex items-center gap-1.5 transition shadow-sm border border-indigo-400';
+            btn.className = 'multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white font-medium flex items-center gap-1 transition shadow-sm border border-indigo-400 cursor-pointer';
             btn.innerHTML = `${iconHtml} <span>${label}</span> <span class="text-[10px] font-bold">${arrow}</span> ${priorityBadge}`;
         } else {
-            btn.className = 'multi-sort-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1.5 transition border border-transparent';
+            btn.className = 'multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer';
             btn.innerHTML = `${iconHtml} <span>${label}</span>`;
         }
     });
@@ -265,8 +386,8 @@ function applyFiltersAndRender(resetPage = false) {
         }
 
         if (selectedGenre) {
-            const g = (album.genreName || '').toLowerCase();
-            if (!g.includes(selectedGenre)) return false;
+            const g = (album.genreName || '').trim().toLowerCase();
+            if (g !== selectedGenre) return false;
         }
 
         if (selectedFormat) {
@@ -316,7 +437,6 @@ function applySort() {
             const isAsc = crit.dir === 'asc';
             let valA = a[crit.field];
             let valB = b[crit.field];
-
             let diff = 0;
 
             if (crit.field === 'listenDate') {
@@ -409,10 +529,10 @@ function renderPage() {
                     ${getFormatBadge(album.ownedFormat)}
 
                     <div class="flex items-center gap-1 shrink-0">
-                        <button onclick="editAlbum(${album.id})" class="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition" title="Modifica">
+                        <button onclick="editAlbum(${album.id})" class="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition cursor-pointer" title="Modifica">
                             <i class="fa-solid fa-pen-to-square text-xs"></i>
                         </button>
-                        <button onclick="deleteAlbum(${album.id})" class="p-1.5 text-rose-400 hover:text-white bg-rose-950/40 hover:bg-rose-700 rounded-lg transition" title="Elimina">
+                        <button onclick="deleteAlbum(${album.id})" class="p-1.5 text-rose-400 hover:text-white bg-rose-950/40 hover:bg-rose-700 rounded-lg transition cursor-pointer" title="Elimina">
                             <i class="fa-solid fa-trash text-xs"></i>
                         </button>
                     </div>
@@ -443,36 +563,39 @@ function updatePaginationControls(total, totalPages) {
     nextPageBtn.disabled = currentPage >= totalPages - 1;
 }
 
+// Badge genere: solo testo con colore esadecimale letto da DB
 function getGenreBadge(genreName) {
-    const raw = (genreName || 'Altro').trim();
-    const g = raw.toLowerCase();
-
-    let icon = 'fa-compact-disc';
-    let style = 'bg-slate-800/90 text-slate-300 border-slate-700';
-
-    if (g.includes('rock') || g.includes('metal')) {
-        icon = 'fa-guitar';
-        style = 'bg-purple-950/80 text-purple-300 border-purple-800/70';
-    } else if (g.includes('elettronica') || g.includes('ambient') || g.includes('techno') || g.includes('dance')) {
-        icon = 'fa-bolt';
-        style = 'bg-cyan-950/80 text-cyan-300 border-cyan-800/70';
-    } else if (g.includes('hip hop') || g.includes('rap') || g.includes('trap')) {
-        icon = 'fa-microphone-lines';
-        style = 'bg-amber-950/80 text-amber-300 border-amber-800/70';
-    } else if (g.includes('pop') || g.includes('r&b') || g.includes('cantautorato')) {
-        icon = 'fa-music';
-        style = 'bg-pink-950/80 text-pink-300 border-pink-800/70';
-    } else if (g.includes('jazz') || g.includes('blues') || g.includes('soul') || g.includes('classica')) {
-        icon = 'fa-sax-hot';
-        style = 'bg-emerald-950/80 text-emerald-300 border-emerald-800/70';
-    }
+    const rawName = (genreName || 'Altro').trim();
+    const found = allLoadedGenres.find(g => g.name.toLowerCase() === rawName.toLowerCase());
+    const hexColor = found?.color || '#64748b';
 
     return `
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-lg border ${style} w-full truncate" title="${escapeHtml(raw)}">
-            <i class="fa-solid ${icon} text-[10px]"></i>
-            <span class="truncate">${escapeHtml(raw)}</span>
+        <span class="inline-flex items-center justify-center px-2.5 py-1 text-[11px] font-semibold rounded-lg w-full truncate border tracking-wide"
+              style="background-color: ${hexColor}22; color: ${hexColor}; border-color: ${hexColor}55;"
+              title="${escapeHtml(rawName)}">
+            <span class="truncate">${escapeHtml(rawName)}</span>
         </span>
     `;
+}
+
+// Badge formato: icone specifiche dedicate solo al tipo di supporto posseduto
+function getFormatBadge(format) {
+    const clean = (format || 'Non Posseduto').trim();
+
+    if (clean.toLowerCase() === 'vinyl' || clean.toLowerCase() === 'vinile') {
+        return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 bg-purple-950/80 text-purple-300 border border-purple-800/80 rounded-md">
+                    <i class="fa-solid fa-record-vinyl text-[11px]"></i> Vinyl
+                </span>`;
+    }
+    if (clean.toUpperCase() === 'CD') {
+        return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 bg-sky-950/80 text-sky-300 border border-sky-800/80 rounded-md">
+                    <i class="fa-solid fa-compact-disc text-[11px]"></i> CD
+                </span>`;
+    }
+
+    return `<span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 bg-slate-900 text-slate-400 border border-slate-700/80 rounded-md">
+                <i class="fa-regular fa-circle text-[9px] text-slate-500"></i> Non Posseduto
+            </span>`;
 }
 
 function getMarkBadge(mark) {
@@ -527,19 +650,6 @@ function getMarkBadge(mark) {
             ${displayValue}
         </span>
     `;
-}
-
-function getFormatBadge(format) {
-    const clean = (format || 'Non Posseduto').trim();
-
-    if (clean.toLowerCase() === 'vinyl' || clean.toLowerCase() === 'vinile') {
-        return `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 bg-purple-900/60 text-purple-300 border border-purple-700/80 rounded-md">💿 Vinyl</span>`;
-    }
-    if (clean.toUpperCase() === 'CD') {
-        return `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 bg-blue-900/60 text-blue-300 border border-blue-700/80 rounded-md">💿 CD</span>`;
-    }
-
-    return `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 bg-slate-900 text-slate-400 border border-slate-700 rounded-md">○ Non Posseduto</span>`;
 }
 
 function formatDateDisplay(dateStr) {
@@ -618,6 +728,7 @@ async function handleFormSubmit(e) {
 
         showNotification(id ? 'Album aggiornato con successo!' : 'Album creato con successo!', 'success');
         closeModal();
+        await fetchGenres();
         fetchAlbums();
     } catch (err) {
         showNotification(err.message, 'error');
@@ -671,7 +782,8 @@ async function handleCsvUpload(e) {
         const imported = await response.json();
         showNotification(`Importati con successo ${imported.length} album!`, 'success');
         csvFileInput.value = '';
-        closeMaintenanceModal();
+        maintenanceModal.classList.add('hidden');
+        await fetchGenres();
         fetchAlbums();
     } catch (err) {
         showNotification(err.message, 'error');
