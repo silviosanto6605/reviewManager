@@ -1,13 +1,18 @@
-const FALLBACK_COVER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300' width='300' height='300'%3E%3Crect width='300' height='300' fill='%230f172a'/%3E%3Ccircle cx='150' cy='150' r='115' fill='%231e293b' stroke='%23334155' stroke-width='4'/%3E%3Ccircle cx='150' cy='150' r='85' fill='none' stroke='%23334155' stroke-dasharray='4,4' stroke-width='2'/%3E%3Ccircle cx='150' cy='150' r='45' fill='%230f172a' stroke='%23475569' stroke-width='3'/%3E%3Ccircle cx='150' cy='150' r='12' fill='%236366f1'/%3E%3Cpath d='M150 70 A80 80 0 0 1 220 120' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' opacity='0.2'/%3E%3C/svg%3E";
+const FALLBACK_COVER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300' width='300' height='300'%3E%3Crect width='300' height='300' fill='%23101218'/%3E%3Ccircle cx='150' cy='150' r='115' fill='%231e212a' stroke='%23334155' stroke-width='4'/%3E%3Ccircle cx='150' cy='150' r='85' fill='none' stroke='%23334155' stroke-dasharray='4,4' stroke-width='2'/%3E%3Ccircle cx='150' cy='150' r='45' fill='%23101218' stroke='%23475569' stroke-width='3'/%3E%3Ccircle cx='150' cy='150' r='12' fill='%238b5cf6'/%3E%3Cpath d='M150 70 A80 80 0 0 1 220 120' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' opacity='0.2'/%3E%3C/svg%3E";
+
+const byId = id => document.getElementById(id);
+const NO_GENRE = '__none__';
+const NEW_GENRE = '__new__';
+const NO_RELEASE = 'none';
 
 let currentPage = 0;
-const pageSize = 15;
+let pageSize = 15;
 let allLoadedAlbums = [];
 let filteredAlbums = [];
 let allLoadedGenres = [];
 
 let activeSortChain = [
-    { field: 'listenDate', dir: 'desc', label: 'Data', defaultDir: 'desc' }
+    { field: 'listenDate', dir: 'desc', label: 'Ascolto', defaultDir: 'desc' }
 ];
 
 const albumsGrid = document.getElementById('albumsGrid');
@@ -16,10 +21,12 @@ const pageInfo = document.getElementById('pageInfo');
 const prevPageBtn = document.getElementById('prevPageBtn');
 const nextPageBtn = document.getElementById('nextPageBtn');
 const pageSelect = document.getElementById('pageSelect');
+const pageSizeSelect = document.getElementById('pageSizeSelect');
 
 const searchInput = document.getElementById('searchInput');
 const genreSelect = document.getElementById('genreSelect');
 const formatSelect = document.getElementById('formatSelect');
+const decadeSelect = document.getElementById('decadeSelect');
 const minMarkInput = document.getElementById('minMarkInput');
 const maxMarkInput = document.getElementById('maxMarkInput');
 const startDateInput = document.getElementById('startDateInput');
@@ -38,12 +45,13 @@ const modalTitle = document.getElementById('modalTitle');
 const modalAlbumId = document.getElementById('modalAlbumId');
 const modalAlbumName = document.getElementById('modalAlbumName');
 const modalArtistName = document.getElementById('modalArtistName');
-const modalGenreName = document.getElementById('modalGenreName');
-const availableGenresList = document.getElementById('availableGenresList');
+const modalGenreSelect = document.getElementById('modalGenreSelect');
+const modalNewGenre = document.getElementById('modalNewGenre');
 const modalMark = document.getElementById('modalMark');
 const modalListenDate = document.getElementById('modalListenDate');
-const modalOwnedFormat = document.getElementById('modalOwnedFormat');
+const modalCopies = document.getElementById('modalCopies');
 const modalUrlCover = document.getElementById('modalUrlCover');
+const modalReleaseDate = document.getElementById('modalReleaseDate');
 
 // Elementi Manutenzione
 const openMaintenanceBtn = document.getElementById('openMaintenanceBtn');
@@ -53,6 +61,8 @@ const closeMaintenanceFooterBtn = document.getElementById('closeMaintenanceFoote
 const resetDbBtn = document.getElementById('resetDbBtn');
 const csvFileInput = document.getElementById('csvFileInput');
 const exportCsvBtn = document.getElementById('exportCsvBtn');
+const genresCsvFileInput = document.getElementById('genresCsvFileInput');
+const exportGenresCsvBtn = document.getElementById('exportGenresCsvBtn');
 
 // Modale Generi
 const openGenresListBtn = document.getElementById('openGenresListBtn');
@@ -68,6 +78,8 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchGenres();
     fetchAlbums();
     initMultiSort();
+    initPageSize();
+    modalGenreSelect.addEventListener('change', toggleNewGenre);
 
     if (toggleAdvancedFiltersBtn && advancedFiltersPanel) {
         toggleAdvancedFiltersBtn.addEventListener('click', () => {
@@ -83,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     genreSelect.addEventListener('change', () => applyFiltersAndRender(true));
     formatSelect.addEventListener('change', () => applyFiltersAndRender(true));
+    decadeSelect.addEventListener('change', () => applyFiltersAndRender(true));
     minMarkInput.addEventListener('input', () => applyFiltersAndRender(true));
     maxMarkInput.addEventListener('input', () => applyFiltersAndRender(true));
     startDateInput.addEventListener('change', () => applyFiltersAndRender(true));
@@ -92,6 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
         searchInput.value = '';
         genreSelect.value = '';
         formatSelect.value = '';
+        decadeSelect.value = '';
         minMarkInput.value = '';
         maxMarkInput.value = '';
         startDateInput.value = '';
@@ -126,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Eventi Modale Album
     openNewAlbumBtn.addEventListener('click', () => openModal());
+    byId('addCopyBtn').addEventListener('click', () => addCopyRow());
     closeModalBtn.addEventListener('click', closeModal);
     cancelModalBtn.addEventListener('click', closeModal);
     albumForm.addEventListener('submit', handleFormSubmit);
@@ -149,6 +164,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Eventi Import / Export
     if (csvFileInput) csvFileInput.addEventListener('change', handleCsvUpload);
     if (exportCsvBtn) exportCsvBtn.addEventListener('click', () => window.location.href = '/api/albums/export/csv');
+    if (genresCsvFileInput) genresCsvFileInput.addEventListener('change', handleGenresCsvUpload);
+    if (exportGenresCsvBtn) exportGenresCsvBtn.addEventListener('click', () => window.location.href = '/api/genres/export/csv');
 });
 
 async function fetchGenres() {
@@ -157,27 +174,43 @@ async function fetchGenres() {
         if (!response.ok) return;
         allLoadedGenres = await response.json();
 
-        // 1. Aggiorna la select dei filtri mantenendo l'eventuale selezione attuale
-        const currentSelected = genreSelect.value;
-        genreSelect.innerHTML = '<option value="">Tutti i generi</option>';
-        allLoadedGenres.forEach(g => {
-            const opt = document.createElement('option');
-            opt.value = g.name;
-            opt.innerText = g.name;
-            if (g.name === currentSelected) opt.selected = true;
-            genreSelect.appendChild(opt);
-        });
+        allLoadedGenres.sort((a, b) => a.name.localeCompare(b.name, 'it'));
 
-        // 2. Aggiorna il datalist per l'input dell'album
-        availableGenresList.innerHTML = '';
-        allLoadedGenres.forEach(g => {
-            const opt = document.createElement('option');
-            opt.value = g.name;
-            availableGenresList.appendChild(opt);
-        });
+        // Le scelte fatte restano, se il genere esiste ancora
+        fillGenreSelect(genreSelect, [['', 'Tutti i generi'], [NO_GENRE, 'Senza genere']], []);
+        fillGenreSelect(modalGenreSelect, [['', 'Nessun genere']], [[NEW_GENRE, '+ Aggiungi genere...']]);
     } catch (err) {
         console.error("Errore fetch generi:", err);
     }
+}
+
+function fillGenreSelect(select, before, after) {
+    const selected = select.value;
+    const genres = allLoadedGenres.map(g => [g.name, g.name]);
+    select.replaceChildren(...[...before, ...genres, ...after].map(([value, label]) => new Option(label, value)));
+    if ([...select.options].some(option => option.value === selected)) select.value = selected;
+}
+
+/** Il campo di testo compare solo scegliendo "Aggiungi genere". */
+function toggleNewGenre() {
+    const isNew = modalGenreSelect.value === NEW_GENRE;
+    modalNewGenre.classList.toggle('hidden', !isNew);
+    modalNewGenre.required = isNew;
+    if (isNew) modalNewGenre.focus();
+    else modalNewGenre.value = '';
+}
+
+function initPageSize() {
+    const saved = localStorage.getItem('pageSize');
+    if ([...pageSizeSelect.options].some(option => option.value === saved)) pageSizeSelect.value = saved;
+    const apply = () => { pageSize = pageSizeSelect.value === 'all' ? Number.MAX_SAFE_INTEGER : Number(pageSizeSelect.value); };
+    apply();
+    pageSizeSelect.addEventListener('change', () => {
+        localStorage.setItem('pageSize', pageSizeSelect.value);
+        apply();
+        currentPage = 0;
+        renderPage();
+    });
 }
 
 function renderGenresList() {
@@ -261,14 +294,24 @@ async function deleteGenre(id) {
     }
 }
 
-async function fetchAlbums() {
+function fillDecades() {
+    const selected = decadeSelect.value;
+    const decades = [...new Set(allLoadedAlbums.map(decadeOf).filter(Boolean))].sort();
+    decadeSelect.replaceChildren(new Option('Tutti', ''),
+        ...decades.map(decade => new Option(`${decade}-${decade + 9}`, decade)), new Option('Data sconosciuta', NO_RELEASE));
+    decadeSelect.value = [...decadeSelect.options].some(option => option.value === selected) ? selected : '';
+}
+
+/** resetPage falso: aggiorna i dati in sottofondo senza spostare l'utente dalla pagina in cui si trova. */
+async function fetchAlbums(resetPage = true) {
     try {
-        const response = await fetch('/api/albums?page=0&size=5000&sort=listenDate,desc');
+        const response = await fetch('/api/albums?page=0&size=100000&sort=listenDate,desc');
         if (!response.ok) throw new Error('Errore durante il caricamento dei record');
 
         const data = await response.json();
         allLoadedAlbums = data.content || [];
-        applyFiltersAndRender(true);
+        fillDecades();
+        applyFiltersAndRender(resetPage);
     } catch (err) {
         showNotification(err.message, 'error');
     }
@@ -348,21 +391,15 @@ function updateSortButtonsUI() {
         const field = btn.dataset.field;
         const index = activeSortChain.findIndex(c => c.field === field);
         const label = btn.dataset.label;
-        const iconEl = btn.querySelector('i');
-        const iconHtml = iconEl ? iconEl.outerHTML : '';
+        btn.setAttribute('aria-pressed', index !== -1);
 
         if (index !== -1) {
             const crit = activeSortChain[index];
             const arrow = crit.dir === 'asc' ? '▲' : '▼';
-            const priorityBadge = activeSortChain.length > 1
-                ? `<span class="bg-indigo-950 text-indigo-200 border border-indigo-400 text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-black">${index + 1}</span>`
-                : '';
-
-            btn.className = 'multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white font-medium flex items-center gap-1 transition shadow-sm border border-indigo-400 cursor-pointer';
-            btn.innerHTML = `${iconHtml} <span>${label}</span> <span class="text-[10px] font-bold">${arrow}</span> ${priorityBadge}`;
+            const priority = activeSortChain.length > 1 ? ` ${index + 1}` : '';
+            btn.innerText = `${label} ${arrow}${priority}`;
         } else {
-            btn.className = 'multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer';
-            btn.innerHTML = `${iconHtml} <span>${label}</span>`;
+            btn.innerText = label;
         }
     });
 }
@@ -387,23 +424,17 @@ function applyFiltersAndRender(resetPage = false) {
 
         if (selectedGenre) {
             const g = (album.genreName || '').trim().toLowerCase();
-            if (g !== selectedGenre) return false;
+            if (selectedGenre === NO_GENRE ? g !== '' : g !== selectedGenre) return false;
         }
 
-        if (selectedFormat) {
-            const rawFormat = (album.ownedFormat || 'Non Posseduto').toLowerCase();
-            const isVinyl = rawFormat.includes('vinyl') || rawFormat.includes('vinile');
-            const isCd = rawFormat.includes('cd');
+        if (selectedFormat === 'possessed' && !isOwned(album)) return false;
+        if (selectedFormat === 'none' && isOwned(album)) return false;
+        if (selectedFormat === 'multiple' && album.copies.length < 2) return false;
+        if (selectedFormat && !['possessed', 'none', 'multiple'].includes(selectedFormat) && !hasFormat(album, selectedFormat)) return false;
 
-            if (selectedFormat === 'possessed') {
-                if (!isVinyl && !isCd) return false;
-            } else if (selectedFormat === 'Vinyl') {
-                if (!isVinyl) return false;
-            } else if (selectedFormat === 'CD') {
-                if (!isCd) return false;
-            } else if (selectedFormat === 'Non Posseduto') {
-                if (isVinyl || isCd) return false;
-            }
+        if (decadeSelect.value) {
+            const decade = decadeOf(album);
+            if (decadeSelect.value === NO_RELEASE ? decade !== null : decade !== Number(decadeSelect.value)) return false;
         }
 
         const mark = album.mark !== null && album.mark !== undefined ? parseFloat(album.mark) : null;
@@ -422,6 +453,8 @@ function applyFiltersAndRender(resetPage = false) {
 
     applySort();
     renderPage();
+    renderSummary();
+    renderAnalysis();
 }
 
 function applySort() {
@@ -443,6 +476,10 @@ function applySort() {
                 const timeA = valA ? new Date(valA).getTime() : 0;
                 const timeB = valB ? new Date(valB).getTime() : 0;
                 diff = isAsc ? timeA - timeB : timeB - timeA;
+            } else if (crit.field === 'releaseDate') {
+                // Chi non ha la data sta sempre in fondo
+                if (!valA || !valB) diff = (valA ? 0 : 1) - (valB ? 0 : 1);
+                else diff = isAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
             } else if (crit.field === 'mark') {
                 const numA = (valA !== null && valA !== undefined) ? parseFloat(valA) : -1;
                 const numB = (valB !== null && valB !== undefined) ? parseFloat(valB) : -1;
@@ -486,55 +523,31 @@ function renderPage() {
 
     currentSlice.forEach(album => {
         const card = document.createElement('div');
-        card.className = 'bg-cardBg border border-borderBg hover:border-slate-600 rounded-2xl overflow-hidden flex flex-col justify-between shadow-md transition duration-200 group';
+        card.className = 'card hover:border-slate-600 overflow-hidden flex flex-col justify-between shadow-md transition duration-200 group';
 
         const coverSrc = album.urlCover ? album.urlCover : FALLBACK_COVER;
 
         card.innerHTML = `
-            <div>
-                <div class="relative aspect-square w-full overflow-hidden bg-slate-900">
-                    <img 
-                        src="${escapeHtml(coverSrc)}" 
-                        alt="${escapeHtml(album.albumName)}" 
-                        loading="lazy"
-                        onerror="this.onerror=null;this.src='${FALLBACK_COVER}'"
-                        class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                    />
-                    <div class="absolute top-2.5 right-2.5 drop-shadow-md">
-                        ${getMarkBadge(album.mark)}
-                    </div>
-                </div>
-
-                <div class="p-3.5 space-y-1">
-                    <h3 class="font-bold text-sm text-white line-clamp-1 group-hover:text-indigo-400 transition" title="${escapeHtml(album.albumName)}">
-                        ${escapeHtml(album.albumName)}
-                    </h3>
-                    <p class="text-xs text-slate-400 line-clamp-1 font-medium" title="${escapeHtml(album.artistName)}">
-                        ${escapeHtml(album.artistName)}
-                    </p>
-                    
-                    <div class="pt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400 font-mono">
-                        <i class="fa-regular fa-calendar text-[11px] text-indigo-400"></i>
-                        <span>${formatDateDisplay(album.listenDate)}</span>
-                    </div>
+            <div class="relative aspect-square overflow-hidden bg-slate-900">
+                <img src="${escapeHtml(coverSrc)}" alt="" loading="lazy" onerror="this.onerror=null;this.src=FALLBACK_COVER"
+                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                <div class="absolute top-2.5 right-2.5 drop-shadow-md">${getMarkBadge(album.mark)}</div>
+            </div>
+            <div class="p-3.5 space-y-1 flex-1">
+                <h3 class="font-bold text-sm text-heading line-clamp-1 group-hover:text-indigo-400 transition" title="${escapeHtml(album.albumName)}">${escapeHtml(album.albumName)}</h3>
+                <p class="text-xs text-slate-400 line-clamp-1 font-medium" title="${escapeHtml(album.artistName)}">${escapeHtml(album.artistName)}</p>
+                <div class="pt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-slate-400 font-mono">
+                    <span class="flex items-center gap-1.5" title="Data di ascolto"><i class="fa-regular fa-calendar text-indigo-400"></i> ${formatDateDisplay(album.listenDate)}</span>
+                    ${album.releaseDate ? `<span title="Uscito: ${releaseText(album)}">Uscito nel ${releaseYear(album)}</span>` : ''}
                 </div>
             </div>
-
-            <div class="p-3 pt-2 border-t border-slate-800/80 space-y-2">
-                <div>
-                    ${getGenreBadge(album.genreName)}
-                </div>
-
-                <div class="flex items-center justify-between gap-1 pt-1">
-                    ${getFormatBadge(album.ownedFormat)}
-
+            <div class="p-3 pt-2 border-t border-borderBg space-y-2">
+                ${getGenreBadge(album.genreName)}
+                <div class="flex items-end justify-between gap-1 pt-1">
+                    <div class="flex flex-wrap gap-1 min-w-0">${getFormatBadges(album)}</div>
                     <div class="flex items-center gap-1 shrink-0">
-                        <button onclick="editAlbum(${album.id})" class="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition cursor-pointer" title="Modifica">
-                            <i class="fa-solid fa-pen-to-square text-xs"></i>
-                        </button>
-                        <button onclick="deleteAlbum(${album.id})" class="p-1.5 text-rose-400 hover:text-white bg-rose-950/40 hover:bg-rose-700 rounded-lg transition cursor-pointer" title="Elimina">
-                            <i class="fa-solid fa-trash text-xs"></i>
-                        </button>
+                        <button type="button" onclick="editAlbum(${album.id})" class="p-2 text-slate-400 hover:text-heading bg-slate-800 hover:bg-slate-700 rounded-lg transition cursor-pointer flex" title="Modifica" aria-label="Modifica"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                        <button type="button" onclick="deleteAlbum(${album.id})" class="p-2 text-rose-400 hover:text-heading bg-rose-950/40 hover:bg-rose-700 rounded-lg transition cursor-pointer flex" title="Elimina" aria-label="Elimina"><i class="fa-solid fa-trash text-xs"></i></button>
                     </div>
                 </div>
             </div>
@@ -565,37 +578,37 @@ function updatePaginationControls(total, totalPages) {
 
 // Badge genere: solo testo con colore esadecimale letto da DB
 function getGenreBadge(genreName) {
-    const rawName = (genreName || 'Altro').trim();
-    const found = allLoadedGenres.find(g => g.name.toLowerCase() === rawName.toLowerCase());
-    const hexColor = found?.color || '#64748b';
-
+    const name = genreName || 'Senza genere';
+    const color = genreColor(genreName);
+    // I colori molto scuri o molto chiari vengono avvicinati al testo, così il nome si legge in entrambi i temi.
     return `
-        <span class="inline-flex items-center justify-center px-2.5 py-1 text-[11px] font-semibold rounded-lg w-full truncate border tracking-wide"
-              style="background-color: ${hexColor}22; color: ${hexColor}; border-color: ${hexColor}55;"
-              title="${escapeHtml(rawName)}">
-            <span class="truncate">${escapeHtml(rawName)}</span>
+        <span class="flex items-center justify-center px-2.5 py-1 text-[11px] font-semibold rounded-lg w-full border tracking-wide"
+              style="background-color: ${color}22; border-color: ${color}77; color: color-mix(in srgb, ${color} 55%, rgb(var(--heading)));" title="${escapeHtml(name)}">
+            <span class="truncate">${escapeHtml(name)}</span>
         </span>
     `;
 }
 
-// Badge formato: icone specifiche dedicate solo al tipo di supporto posseduto
-function getFormatBadge(format) {
-    const clean = (format || 'Non Posseduto').trim();
+function genreColor(genreName) {
+    const key = (genreName || '').trim().toLowerCase();
+    const color = allLoadedGenres.find(g => g.name.toLowerCase() === key)?.color;
+    return /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#64748b';
+}
 
-    if (clean.toLowerCase() === 'vinyl' || clean.toLowerCase() === 'vinile') {
-        return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 bg-purple-950/80 text-purple-300 border border-purple-800/80 rounded-md">
-                    <i class="fa-solid fa-record-vinyl text-[11px]"></i> Vinyl
-                </span>`;
-    }
-    if (clean.toUpperCase() === 'CD') {
-        return `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 bg-sky-950/80 text-sky-300 border border-sky-800/80 rounded-md">
-                    <i class="fa-solid fa-compact-disc text-[11px]"></i> CD
-                </span>`;
-    }
+// Un'etichetta per tipo di supporto, con il numero di copie se sono più di una. Le edizioni compaiono al passaggio del mouse.
+function getFormatBadges(album) {
+    const badge = (icon, label, colors, title = '') => `
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-md border ${colors}" title="${escapeHtml(title)}">
+            <i class="${icon}"></i> ${escapeHtml(label)}
+        </span>`;
 
-    return `<span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 bg-slate-900 text-slate-400 border border-slate-700/80 rounded-md">
-                <i class="fa-regular fa-circle text-[9px] text-slate-500"></i> Non Posseduto
-            </span>`;
+    if (!isOwned(album)) return badge('fa-regular fa-circle text-[9px]', 'Non posseduto', 'bg-slate-900 text-slate-400 border-slate-700/80');
+    return formatsIn([album]).map(format => {
+        const [label, icon, colors] = mediaOf(format);
+        const count = countCopies([album], format);
+        const editions = album.copies.filter(c => c.format === format && c.edition).map(c => c.edition).join('\n');
+        return badge(`fa-solid ${icon}`, count > 1 ? `${label} x${count}` : label, colors, editions);
+    }).join('');
 }
 
 function getMarkBadge(mark) {
@@ -672,22 +685,41 @@ function formatDateForInput(dateStr) {
 
 function openModal(album = null) {
     if (album) {
-        modalTitle.innerText = 'Modifica Album';
+        modalTitle.innerText = 'Modifica album';
         modalAlbumId.value = album.id;
         modalAlbumName.value = album.albumName || '';
         modalArtistName.value = album.artistName || '';
-        modalGenreName.value = album.genreName || '';
+        modalGenreSelect.value = album.genreName || '';
         modalMark.value = album.mark !== null && album.mark !== undefined ? album.mark : '';
         modalListenDate.value = formatDateForInput(album.listenDate);
-        modalOwnedFormat.value = album.ownedFormat ? album.ownedFormat : 'Non Posseduto';
         modalUrlCover.value = album.urlCover || '';
+        modalReleaseDate.value = album.releaseDate ? releaseText(album) : '';
     } else {
-        modalTitle.innerText = 'Nuovo Album';
+        modalTitle.innerText = 'Nuovo album';
         albumForm.reset();
         modalAlbumId.value = '';
-        modalOwnedFormat.value = 'Non Posseduto';
     }
+    modalCopies.replaceChildren();
+    (album?.copies || []).forEach(addCopyRow);
+    toggleNewGenre();
     albumModal.classList.remove('hidden');
+}
+
+/** Una riga per ogni copia posseduta: nessuna riga vuol dire "non posseduto". */
+function addCopyRow(copy = { format: 'Vinyl', edition: '' }) {
+    const row = document.createElement('div');
+    row.className = 'flex gap-2';
+    row.innerHTML = `
+        <select class="field w-36 shrink-0 cursor-pointer" aria-label="Tipo di supporto"></select>
+        <input type="text" class="field min-w-0" maxlength="120" aria-label="Edizione" placeholder="Edizione (facoltativa)">
+        <button type="button" class="btn btn-ghost shrink-0" aria-label="Togli questo supporto"><i class="fa-solid fa-trash"></i></button>`;
+    const formats = MEDIA[copy.format] ? Object.keys(MEDIA) : [...Object.keys(MEDIA), copy.format];
+    const select = row.querySelector('select');
+    select.replaceChildren(...formats.map(format => new Option(mediaOf(format)[0], format)));
+    select.value = copy.format;
+    row.querySelector('input').value = copy.edition || '';
+    row.querySelector('button').addEventListener('click', () => row.remove());
+    modalCopies.appendChild(row);
 }
 
 function closeModal() {
@@ -704,11 +736,14 @@ async function handleFormSubmit(e) {
     const payload = {
         albumName: modalAlbumName.value.trim(),
         artistName: modalArtistName.value.trim(),
-        genreName: modalGenreName.value.trim(),
+        genreName: (modalGenreSelect.value === NEW_GENRE ? modalNewGenre.value : modalGenreSelect.value).trim() || null,
         mark: markVal,
         listenDate: modalListenDate.value ? modalListenDate.value : null,
-        ownedFormat: modalOwnedFormat.value ? modalOwnedFormat.value : 'Non Posseduto',
-        urlCover: modalUrlCover.value.trim() ? modalUrlCover.value.trim() : null
+        copies: [...modalCopies.children].map(row => ({
+            format: row.querySelector('select').value, edition: row.querySelector('input').value.trim() || null
+        })),
+        urlCover: modalUrlCover.value.trim() ? modalUrlCover.value.trim() : null,
+        releaseDate: modalReleaseDate.value.trim()
     };
 
     try {
@@ -729,7 +764,8 @@ async function handleFormSubmit(e) {
         showNotification(id ? 'Album aggiornato con successo!' : 'Album creato con successo!', 'success');
         closeModal();
         await fetchGenres();
-        fetchAlbums();
+        await fetchAlbums(!id);
+        watchEnrichment();
     } catch (err) {
         showNotification(err.message, 'error');
     }
@@ -784,21 +820,48 @@ async function handleCsvUpload(e) {
         csvFileInput.value = '';
         maintenanceModal.classList.add('hidden');
         await fetchGenres();
-        fetchAlbums();
+        await fetchAlbums();
+        watchEnrichment();
     } catch (err) {
         showNotification(err.message, 'error');
         csvFileInput.value = '';
     }
 }
 
+async function handleGenresCsvUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const response = await fetch('/api/genres/import/csv', { method: 'POST', body: formData });
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.message || 'Errore durante l\'importazione dei generi');
+        }
+
+        const imported = await response.json();
+        showNotification(`Generi importati: ${imported.length}`, 'success');
+        await fetchGenres();
+        renderPage();
+    } catch (err) {
+        showNotification(err.message, 'error');
+    } finally {
+        genresCsvFileInput.value = '';
+        maintenanceModal.classList.add('hidden');
+    }
+}
+
 function showNotification(msg, type = 'info') {
-    notificationAlert.className = 'p-3 rounded-xl text-xs font-semibold flex items-center justify-between border shadow-sm';
+    notificationAlert.className = 'fixed bottom-4 inset-x-4 sm:left-auto sm:max-w-md z-[60] p-3.5 rounded-xl text-sm font-medium flex items-center justify-between border shadow-2xl';
     if (type === 'success') {
-        notificationAlert.classList.add('bg-emerald-950/80', 'text-emerald-300', 'border-emerald-700');
+        notificationAlert.classList.add('bg-emerald-950', 'text-emerald-300', 'border-emerald-700');
     } else if (type === 'error') {
-        notificationAlert.classList.add('bg-rose-950/80', 'text-rose-300', 'border-rose-700');
+        notificationAlert.classList.add('bg-rose-950', 'text-rose-300', 'border-rose-700');
     } else {
-        notificationAlert.classList.add('bg-indigo-950/80', 'text-indigo-300', 'border-indigo-700');
+        notificationAlert.classList.add('bg-indigo-950', 'text-indigo-300', 'border-indigo-700');
     }
     notificationMessage.innerText = msg;
     notificationAlert.classList.remove('hidden');

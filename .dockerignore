@@ -1,0 +1,5 @@
+target/
+backups/
+frontend/node_modules/
+.git/
+.env

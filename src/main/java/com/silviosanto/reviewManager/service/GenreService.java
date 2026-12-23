@@ -1,5 +1,6 @@
 package com.silviosanto.reviewManager.service;
 
+import com.silviosanto.reviewManager.dto.GenreCsvRow;
 import com.silviosanto.reviewManager.exception.ResourceNotFoundException;
 import com.silviosanto.reviewManager.model.Album;
 import com.silviosanto.reviewManager.model.Genre;
@@ -8,6 +9,7 @@ import com.silviosanto.reviewManager.repository.GenreRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -23,6 +25,19 @@ public class GenreService {
 
     public List<Genre> getAllGenres() {
         return genreRepository.findAll();
+    }
+
+    /** Aggiorna il colore dei generi già presenti e crea i mancanti. Non elimina nulla. */
+    @Transactional
+    public List<Genre> importGenres(List<GenreCsvRow> rows) {
+        List<Genre> imported = new ArrayList<>();
+        for (GenreCsvRow row : rows) {
+            Genre genre = genreRepository.findByNameIgnoreCase(row.name())
+                    .orElseGet(() -> new Genre(row.name(), row.color()));
+            genre.setColor(row.color());
+            imported.add(genreRepository.save(genre));
+        }
+        return imported;
     }
 
     @Transactional

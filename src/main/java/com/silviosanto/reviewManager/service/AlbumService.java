@@ -5,6 +5,8 @@ import com.silviosanto.reviewManager.dto.AlbumResponseDto;
 import com.silviosanto.reviewManager.exception.ResourceNotFoundException;
 import com.silviosanto.reviewManager.model.Album;
 import com.silviosanto.reviewManager.model.Genre;
+import com.silviosanto.reviewManager.model.PhysicalCopy;
+import com.silviosanto.reviewManager.model.ReleaseSource;
 import com.silviosanto.reviewManager.repository.AlbumRepository;
 import com.silviosanto.reviewManager.repository.GenreRepository;
 import jakarta.transaction.Transactional;
@@ -54,6 +56,8 @@ public class AlbumService {
 
         Genre genre = resolveGenre(dto.genreName());
         Album album = dto.toEntity(genre);
+        applyRelease(album, dto.releaseDate());
+        applyCopies(album, dto);
         Album savedAlbum = albumRepository.save(album);
         return AlbumResponseDto.fromEntity(savedAlbum);
     }
@@ -68,13 +72,17 @@ public class AlbumService {
 
         Genre genre = resolveGenre(dto.genreName());
 
+        boolean renamed = !dto.albumName().equals(album.getAlbumName()) || !dto.artistName().equals(album.getArtistName());
         album.setAlbumName(dto.albumName());
         album.setArtistName(dto.artistName());
+        applyRelease(album, dto.releaseDate());
+        // Con un altro titolo la data trovata in automatico potrebbe non valere più.
+        if (renamed && album.getReleaseSource() != ReleaseSource.MANUAL) album.setRelease(null, null);
         album.setListenDate(dto.listenDate());
         album.setMark(dto.mark());
         album.setUrlCover(dto.urlCover());
         album.setGenre(genre);
-        album.setOwnedFormat(dto.ownedFormat());
+        applyCopies(album, dto);
 
         Album updatedAlbum = albumRepository.save(album);
         return AlbumResponseDto.fromEntity(updatedAlbum);
@@ -120,12 +128,13 @@ public class AlbumService {
                 album.setMark(dto.mark());
                 album.setUrlCover(dto.urlCover());
                 album.setGenre(genre);
-                album.setOwnedFormat(dto.ownedFormat());
             } else {
                 // Crea nuovo album e aggiungilo alla mappa locale
                 album = dto.toEntity(genre);
             }
 
+            applyRelease(album, dto.releaseDate());
+            applyCopies(album, dto);
             toSaveMap.put(lookupKey, album);
         }
 
@@ -150,15 +159,38 @@ public class AlbumService {
         genreRepository.deleteAll();
     }
 
+    private void applyCopies(Album album, AlbumRequestDto dto) {
+        if (dto.copies() == null && dto.ownedFormat() == null) {
+            album.setCopies(List.of(), null);
+            return;
+        }
+        List<PhysicalCopy> copies = dto.copies() == null ? PhysicalCopies.parse(dto.ownedFormat())
+                : dto.copies().stream().map(copy -> PhysicalCopies.clean(copy.format(), copy.edition())).toList();
+
+        // Un vecchio CSV dice solo "Vinyl": non deve cancellare le edizioni inserite in seguito.
+        boolean onlyFormat = dto.copies() == null && copies.size() == 1 && copies.getFirst().edition() == null;
+        if (onlyFormat && !album.getCopies().isEmpty()
+                && album.getCopies().stream().allMatch(copy -> copy.format().equals(copies.getFirst().format()))) return;
+        album.setCopies(copies, PhysicalCopies.summary(copies));
+    }
+
+    /** Una data uguale a quella già presente non diventa "manuale": può averla solo rimandata il modulo. */
+    private void applyRelease(Album album, String text) {
+        if (text == null) return;
+        String date = text.isBlank() ? null : ReleaseDates.parse(text);
+        if (Objects.equals(date, album.getReleaseDate())) return;
+        album.setRelease(date, date == null ? null : ReleaseSource.MANUAL);
+    }
+
     private Genre resolveGenre(String genreName) {
         if (genreName == null || genreName.isBlank())
-            throw new IllegalArgumentException("Genere non può essere nullo o vuoto!");
+            return null; // il genere è facoltativo
 
         return genreRepository.findByNameIgnoreCase(genreName.trim())
                 .orElseGet(() -> {
                     Genre newGenre = new Genre();
                     newGenre.setName(genreName.trim());
-                    newGenre.setColor("#6366f1");
+                    newGenre.setColor(GenreColors.next(genreRepository.findAll().stream().map(Genre::getColor).toList()));
                     return genreRepository.save(newGenre);
                 });
     }

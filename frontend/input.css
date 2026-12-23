@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+    .card { @apply bg-cardBg border border-borderBg rounded-2xl; }
+    .field { @apply w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25; }
+    .label { @apply block text-xs font-medium text-slate-400 mb-1.5; }
+    .btn { @apply inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed; }
+    .btn-primary { @apply bg-indigo-600 border-indigo-500 text-white hover:bg-indigo-500; }
+    .btn-ghost { @apply bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-heading; }
+    .btn-danger { @apply bg-rose-950/60 border-rose-900 text-rose-300 hover:bg-rose-900 hover:text-heading; }
+    .btn-icon { @apply h-9 w-9 shrink-0 rounded-full border border-slate-700 bg-slate-800 text-slate-300 flex items-center justify-center text-sm transition cursor-pointer hover:border-indigo-500 hover:text-heading; }
+    .chip { @apply shrink-0 px-3 py-1.5 rounded-full border border-slate-700 text-xs font-medium text-slate-300 transition cursor-pointer hover:border-slate-500 hover:text-heading; }
+    .chip[aria-pressed="true"] { @apply bg-indigo-600 border-indigo-500 text-white; }
+    .nav-tab { @apply shrink-0 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 transition cursor-pointer hover:text-heading; }
+    .nav-tab[aria-current="page"] { @apply bg-slate-800 text-heading; }
+    .modal { @apply fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4; }
+    .modal-panel { @apply bg-cardBg border border-borderBg rounded-t-2xl sm:rounded-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col; }
+    .tile { @apply min-w-0 rounded-xl bg-cardBg border border-borderBg px-3 py-2.5; }
+    /* Copertina piccola e cliccabile, usata nelle viste grafiche */
+    .cover { @apply block shrink-0 overflow-hidden rounded-md bg-slate-800 cursor-pointer outline-none transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-indigo-400; }
+    .cover img { @apply h-full w-full object-cover; }
+}
+
+@layer utilities {
+    .no-scrollbar { scrollbar-width: none; }
+}
+
+.view-hidden { display: none !important; }
+
+/* Report: in stampa resta solo il documento, sempre su fondo chiaro */
+@media print {
+    @page { size: A4; margin: 12mm; }
+    html, body { background: #fff !important; }
+    * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .no-print, header, footer, #chartTooltip, #notificationAlert, .modal, article details { display: none !important; }
+    main { max-width: none !important; padding: 0 1px !important; }
+    article, .tile, .keep-together { break-inside: avoid; }
+}

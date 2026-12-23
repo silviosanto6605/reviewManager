@@ -148,10 +148,10 @@ class CsvServiceTest {
             String row = reader.readLine();
 
             assertThat(header)
-                    .isEqualTo("id,albumName,artistName,listenDate,mark,urlCover,genreName,ownedFormat");
+                    .isEqualTo("id,albumName,artistName,listenDate,mark,urlCover,genreName,ownedFormat,releaseDate");
 
             assertThat(row)
-                    .isEqualTo("42,Loveless,My Bloody Valentine,04/11/1991,9.5,http://cover.jpg,Shoegaze,Vinyl");
+                    .isEqualTo("42,Loveless,My Bloody Valentine,04/11/1991,9.5,http://cover.jpg,Shoegaze,Vinyl,");
 
             assertThat(reader.readLine())
                     .isNull();
@@ -178,7 +178,7 @@ class CsvServiceTest {
             String row = reader.readLine();
 
             assertThat(row)
-                    .isEqualTo("1,\"Music, Fashion, Film\",\"Black Country, New Road\",04/09/2026,8.0,,Post-Rock,Vinyl");
+                    .isEqualTo("1,\"Music, Fashion, Film\",\"Black Country, New Road\",04/09/2026,8.0,,Post-Rock,Vinyl,");
         }
     }
 }

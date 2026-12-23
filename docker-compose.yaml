@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   mysql-db:
     image: mysql:8.0
@@ -34,12 +32,20 @@ services:
       - DB_USER=root
       - DB_PASSWORD=${DB_ROOT_PASSWORD:-secret_db_password}
       - APP_ADMIN_USER=${APP_ADMIN_USER:-admin}
+      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-}
+      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET:-}
+      - SPOTIFY_REDIRECT_URI=${SPOTIFY_REDIRECT_URI:-http://127.0.0.1:8080/callback}
+      - SPOTIFY_TOKEN_KEY=${SPOTIFY_TOKEN_KEY:-}
+      - STATSFM_USER=${STATSFM_USER:-}
+      - STATSFM_TIME_ZONE=${STATSFM_TIME_ZONE:-Europe/Rome}
+      - ENRICHMENT_ENABLED=${ENRICHMENT_ENABLED:-true}
+      - MUSICBRAINZ_CONTACT=${MUSICBRAINZ_CONTACT:-}
       - APP_ADMIN_PASSWORD=${APP_ADMIN_PASSWORD:-secret_password}
     networks:
       - review-manager-net
 
   phpmyadmin:
-    image: phpmyadmin/phpmyadmin
+    image: phpmyadmin:latest
     container_name: review_manager_pma
     restart: always
     depends_on:

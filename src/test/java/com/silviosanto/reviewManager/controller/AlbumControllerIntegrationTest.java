@@ -42,6 +42,22 @@ class AlbumControllerIntegrationTest {
     private GenreRepository genreRepository;
 
     @Test
+    void genreIsOptionalOnCreateUpdateAndImport() throws Exception {
+        String json = "{\"albumName\":\"Senza Genere\",\"artistName\":\"Artista\",\"genreName\":\" \"}";
+        mockMvc.perform(post("/api/albums").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.genreName").isEmpty());
+        Long id = albumRepository.findAll().getFirst().getId();
+        mockMvc.perform(put("/api/albums/" + id).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk());
+
+        String csv = "albumName,artistName,listenDate,mark,urlCover,genreName,ownedFormat\nAltro Album,Artista,,8,,,CD\n";
+        mockMvc.perform(multipart("/api/albums/import/csv").file(
+                        new MockMultipartFile("file", "a.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$[0].genreName").isEmpty());
+        assertThat(genreRepository.count()).isZero();
+    }
+
+    @Test
     void testCreateFullFlowPersistInDatabase() throws Exception {
         AlbumRequestDto requestDto = new AlbumRequestDto(
                 "Loveless",

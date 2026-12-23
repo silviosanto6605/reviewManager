@@ -1,354 +1,364 @@
 <!DOCTYPE html>
-<html lang="it" class="dark">
+<html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Review Manager</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        darkBg: '#0b0f19',
-                        cardBg: '#131b2e',
-                        cardInner: '#1a233a',
-                        borderBg: '#1e293b'
-                    }
-                }
-            }
-        }
-    </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <script src="/theme.js"></script>
+    <!-- Generato da frontend/: dopo aver usato nuove classi Tailwind esegui "npm run build" -->
+    <link rel="stylesheet" href="/app.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
 </head>
-<body class="bg-darkBg text-slate-100 min-h-screen font-sans antialiased flex flex-col justify-between selection:bg-indigo-600 selection:text-white">
+<body class="bg-darkBg text-slate-100 min-h-screen font-sans antialiased flex flex-col selection:bg-indigo-600 selection:text-white">
 
-<header class="border-b border-borderBg bg-cardBg/80 backdrop-blur sticky top-0 z-30 px-4 sm:px-6 py-3">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div class="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white text-base sm:text-lg shadow-md shadow-indigo-500/30 shrink-0">
-                <i class="fa-solid fa-compact-disc"></i>
-            </div>
-            <div class="min-w-0">
-                <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight truncate">Review Manager</h1>
-                <p class="text-[10px] sm:text-[11px] text-slate-400 truncate hidden xs:block">Archivio recensioni e ascolti musicali</p>
-            </div>
-        </div>
+<header class="border-b border-borderBg bg-cardBg/85 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href="/" class="flex items-center gap-2.5 shrink-0">
+            <img src="/logo.svg" alt="" class="h-9 w-9">
+            <h1 class="text-base font-bold tracking-tight text-heading">Review Manager</h1>
+        </a>
 
-        <div class="flex items-center gap-2 shrink-0">
-            <button id="openNewAlbumBtn" class="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold rounded-lg shadow transition cursor-pointer">
-                <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nuovo Album</span>
+        <nav class="order-last xl:order-none w-full xl:w-auto flex gap-1 overflow-x-auto no-scrollbar" aria-label="Sezioni">
+            <button type="button" class="nav-tab" data-open-view="reviews">Recensioni</button>
+            <button type="button" class="nav-tab" data-open-view="stats">Statistiche</button>
+            <button type="button" class="nav-tab" data-open-view="explore">Esplora</button>
+            <button type="button" class="nav-tab" data-open-view="collection">Collezione</button>
+            <button type="button" class="nav-tab" data-open-view="report">Report</button>
+            <button type="button" class="nav-tab" data-open-view="listening">Da ascoltare</button>
+            <button type="button" class="nav-tab" data-open-view="statsfm">stats.fm</button>
+        </nav>
+
+        <div class="flex items-center gap-2.5 shrink-0 ml-auto">
+            <button id="openNewAlbumBtn" class="btn btn-primary" aria-label="Nuovo album">
+                <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nuovo album</span>
             </button>
 
-            <a href="/logout" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-700/80 hover:border-rose-900 text-xs font-medium rounded-lg transition" title="Disconnetti">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> <span class="hidden sm:inline">Esci</span>
-            </a>
+            <button type="button" id="themeToggle" class="btn-icon"></button>
+
+            <details id="profileMenu" class="relative">
+                <summary class="list-none [&::-webkit-details-marker]:hidden btn-icon overflow-hidden" aria-label="Profilo">
+                    <i id="profileIcon" class="fa-solid fa-user text-sm"></i>
+                    <img id="profileAvatar" alt="" class="hidden h-full w-full object-cover" referrerpolicy="no-referrer">
+                </summary>
+                <div class="absolute right-0 mt-2 w-60 card shadow-2xl p-2 text-sm">
+                    <div class="px-3 py-2 border-b border-borderBg mb-1">
+                        <p id="profileName" class="font-semibold text-heading truncate"></p>
+                        <p id="profileDetail" class="text-xs text-slate-400"></p>
+                    </div>
+                    <a href="/logout" class="flex items-center gap-2 px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-heading">
+                        <i class="fa-solid fa-arrow-right-from-bracket w-4"></i> Esci
+                    </a>
+                </div>
+            </details>
         </div>
     </div>
 </header>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 w-full flex-1 space-y-4">
-    <div class="bg-cardBg border border-borderBg rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-3">
-        <!-- Barra di Ricerca e Selettori Rapidi -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-center">
-            <div class="relative w-full lg:col-span-5">
-                <input
-                        type="text"
-                        id="searchInput"
-                        placeholder="Cerca album o artista..."
-                        class="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-3.5 pr-9 py-2 sm:py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
-                <i class="fa-solid fa-magnifying-glass absolute right-3 top-3 text-slate-500 text-xs pointer-events-none"></i>
-            </div>
-
-            <!-- Popolato dinamicamente da app.js -->
-            <select id="genreSelect" class="w-full lg:col-span-3 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 sm:py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer">
-                <option value="">Tutti i generi</option>
-            </select>
-
-            <select id="formatSelect" class="w-full lg:col-span-2 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 sm:py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer">
-                <option value="" selected>Tutti i formati</option>
-                <option value="possessed">Tutti i posseduti</option>
-                <option value="Vinyl">Vinyl (Vinile)</option>
-                <option value="CD">CD</option>
-                <option value="Non Posseduto">Non Posseduto</option>
-            </select>
-
-            <button id="toggleAdvancedFiltersBtn" class="w-full sm:col-span-2 lg:col-span-2 px-3 py-2 sm:py-2.5 bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-amber-300 border border-amber-500/30 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
-                <i class="fa-solid fa-sliders text-xs"></i> <span>Filtri</span>
-            </button>
-        </div>
-
-        <!-- Filtri Avanzati -->
-        <div id="advancedFiltersPanel" class="hidden pt-3 border-t border-slate-800 space-y-3">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                <div class="bg-slate-900/60 border border-slate-800 p-2.5 sm:p-3 rounded-xl flex items-center gap-2.5">
-                    <span class="text-xs font-semibold text-slate-400 shrink-0"><i class="fa-solid fa-star text-amber-400 mr-1"></i> Voto:</span>
-                    <div class="flex items-center gap-1.5 flex-1">
-                        <input type="number" id="minMarkInput" min="0" max="10" step="0.25" placeholder="Min" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
-                        <span class="text-slate-500 text-xs">-</span>
-                        <input type="number" id="maxMarkInput" min="0" max="10" step="0.25" placeholder="Max" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
-                    </div>
-                </div>
-
-                <div class="bg-slate-900/60 border border-slate-800 p-2.5 sm:p-3 rounded-xl flex items-center gap-2.5">
-                    <span class="text-xs font-semibold text-slate-400 shrink-0"><i class="fa-regular fa-calendar mr-1"></i> Data:</span>
-                    <div class="flex items-center gap-1.5 flex-1">
-                        <input type="date" id="startDateInput" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-300 focus:outline-none focus:border-indigo-500" />
-                        <span class="text-slate-500 text-xs">-</span>
-                        <input type="date" id="endDateInput" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-300 focus:outline-none focus:border-indigo-500" />
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex justify-end pt-1">
-                <button id="resetFiltersBtn" class="w-full sm:w-auto px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-rose-300 border border-slate-700/80 hover:border-rose-900 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
-                    <i class="fa-solid fa-eraser"></i> Resetta Filtri
-                </button>
-            </div>
-        </div>
-
-        <!-- Sezione Ordinamento -->
-        <div class="pt-3 border-t border-slate-800 flex items-center gap-2 text-xs overflow-x-auto pb-1 no-scrollbar">
-            <span class="text-slate-400 font-semibold shrink-0 flex items-center gap-1">
-                <i class="fa-solid fa-arrow-down-up-across-line text-indigo-400"></i> Ordina:
-            </span>
-
-            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer"
-                    data-field="listenDate" data-default="desc" data-label="Data">
-                <i class="fa-regular fa-calendar text-[11px]"></i> <span>Data</span>
-            </button>
-
-            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer"
-                    data-field="mark" data-default="desc" data-label="Voto">
-                <i class="fa-solid fa-star text-amber-400 text-[11px]"></i> <span>Voto</span>
-            </button>
-
-            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer"
-                    data-field="albumName" data-default="asc" data-label="Titolo">
-                <i class="fa-solid fa-music text-[11px]"></i> <span>Titolo</span>
-            </button>
-
-            <button class="multi-sort-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium flex items-center gap-1 transition border border-transparent cursor-pointer"
-                    data-field="artistName" data-default="asc" data-label="Artista">
-                <i class="fa-solid fa-user text-[11px]"></i> <span>Artista</span>
-            </button>
-
-            <button id="resetSortBtn" class="shrink-0 px-2 py-1.5 text-slate-500 hover:text-slate-300 transition text-[11px] ml-auto flex items-center gap-1 cursor-pointer" title="Ripristina">
-                <i class="fa-solid fa-arrow-rotate-left"></i> Reset
-            </button>
-        </div>
-    </div>
-
-    <!-- Banner Notifica -->
-    <div id="notificationAlert" class="hidden p-3 rounded-xl text-xs font-semibold flex items-center justify-between border shadow-sm">
-        <span id="notificationMessage" class="truncate"></span>
-        <button onclick="document.getElementById('notificationAlert').classList.add('hidden')" class="text-xs ml-3 shrink-0 cursor-pointer">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 w-full flex-1 flex flex-col gap-5">
+    <!-- Notifiche -->
+    <div id="notificationAlert" class="hidden" role="status">
+        <span id="notificationMessage"></span>
+        <button type="button" aria-label="Chiudi" onclick="document.getElementById('notificationAlert').classList.add('hidden')" class="ml-3 shrink-0 cursor-pointer">
             <i class="fa-solid fa-xmark"></i>
         </button>
     </div>
 
-    <!-- Griglia responsive -->
-    <div id="albumsGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5"></div>
+    <p id="enrichmentNotice" class="hidden text-xs text-slate-400" role="status" data-view="stats explore collection report"></p>
 
-    <!-- Stato Vuoto -->
-    <div id="emptyState" class="hidden text-center py-16 sm:py-20 bg-cardBg/40 border border-borderBg rounded-2xl px-4">
-        <i class="fa-solid fa-compact-disc text-slate-600 text-4xl sm:text-5xl mb-3"></i>
-        <p class="text-sm sm:base font-semibold text-slate-300">Nessun album corrisponde ai filtri impostati</p>
-        <p class="text-xs text-slate-500 mt-1">Prova a reimpostare i criteri di ricerca</p>
-    </div>
+    <!-- Filtri: valgono per recensioni, statistiche ed esplora -->
+    <section class="card p-3.5 sm:p-4 space-y-3" data-view="reviews stats explore" aria-label="Filtri">
+        <div class="grid grid-cols-2 lg:grid-cols-12 gap-2.5">
+            <div class="relative col-span-2 lg:col-span-5">
+                <input type="text" id="searchInput" aria-label="Cerca album o artista" placeholder="Cerca album o artista..." class="field pr-9">
+                <i class="fa-solid fa-magnifying-glass absolute right-3 top-3 text-slate-500 text-xs pointer-events-none"></i>
+            </div>
+            <select id="genreSelect" aria-label="Genere" class="field lg:col-span-3 cursor-pointer"></select>
+            <select id="formatSelect" aria-label="Formato" class="field lg:col-span-2 cursor-pointer">
+                <option value="" selected>Tutti i formati</option>
+                <option value="possessed">Tutti i posseduti</option>
+                <option value="Vinyl">Vinile</option>
+                <option value="CD">CD</option>
+                <option value="Cassette">Musicassetta</option>
+                <option value="DVD">DVD / Blu-ray</option>
+                <option value="Other">Altro supporto</option>
+                <option value="multiple">Più di una copia</option>
+                <option value="none">Non posseduto</option>
+            </select>
+            <button id="toggleAdvancedFiltersBtn" type="button" class="btn btn-ghost col-span-2 lg:col-span-2">
+                <i class="fa-solid fa-sliders"></i> Altri filtri
+            </button>
+        </div>
 
-    <!-- Paginazione -->
-    <div id="paginationBar" class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-borderBg pt-4 pb-6 text-xs text-slate-400">
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
-            <span id="pageInfo">Pagina 1 di 1</span>
-            <div class="flex items-center gap-1.5">
-                <label for="pageSelect" class="text-slate-400">Vai:</label>
-                <select id="pageSelect" class="bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-indigo-500 cursor-pointer"></select>
+        <!-- Periodo di ascolto -->
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 mr-1">Ascoltati</span>
+            <div id="periodChips" class="flex flex-wrap gap-2">
+                <button type="button" class="chip" data-period="">Sempre</button>
+                <button type="button" class="chip" data-period="week">Settimana</button>
+                <button type="button" class="chip" data-period="month">Mese</button>
+                <button type="button" class="chip" data-period="year">Anno</button>
+            </div>
+            <div id="periodStepper" class="hidden flex items-center gap-1 text-xs text-slate-200">
+                <button id="periodPrevBtn" type="button" class="p-2 text-slate-400 hover:text-heading cursor-pointer" aria-label="Periodo precedente"><i class="fa-solid fa-chevron-left"></i></button>
+                <span id="periodLabel" class="min-w-[8rem] text-center font-semibold"></span>
+                <button id="periodNextBtn" type="button" class="p-2 text-slate-400 hover:text-heading cursor-pointer" aria-label="Periodo successivo"><i class="fa-solid fa-chevron-right"></i></button>
             </div>
         </div>
 
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-end">
-            <button id="prevPageBtn" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 bg-cardBg border border-borderBg hover:bg-slate-800 active:scale-95 disabled:opacity-40 rounded-lg transition font-medium flex items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-chevron-left text-[10px]"></i> Precedente
-            </button>
-            <button id="nextPageBtn" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 bg-cardBg border border-borderBg hover:bg-slate-800 active:scale-95 disabled:opacity-40 rounded-lg transition font-medium flex items-center gap-1.5 cursor-pointer">
-                Successiva <i class="fa-solid fa-chevron-right text-[10px]"></i>
-            </button>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="pt-4 pb-6 border-t border-borderBg flex flex-col-reverse sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-        <div class="flex items-center gap-2">
-            <i class="fa-solid fa-database text-slate-600"></i>
-            <span>Review Manager &copy; Archivio Personale</span>
+        <div id="advancedFiltersPanel" class="hidden pt-3 border-t border-borderBg grid grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+            <label class="col-span-2 lg:col-span-1"><span class="label">Uscito negli anni</span><select id="decadeSelect" class="field cursor-pointer"></select></label>
+            <label><span class="label">Voto minimo</span><input type="number" id="minMarkInput" min="0" max="10" step="0.25" class="field"></label>
+            <label><span class="label">Voto massimo</span><input type="number" id="maxMarkInput" min="0" max="10" step="0.25" class="field"></label>
+            <label><span class="label">Ascoltato dal</span><input type="date" id="startDateInput" class="field"></label>
+            <label><span class="label">Ascoltato fino al</span><input type="date" id="endDateInput" class="field"></label>
+            <button id="resetFiltersBtn" type="button" class="btn btn-ghost col-span-2 lg:col-span-1"><i class="fa-solid fa-eraser"></i> Azzera filtri</button>
         </div>
 
-        <button
-                type="button"
-                id="openMaintenanceBtn"
-                class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-3.5 py-2 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs font-semibold tracking-wide transition shadow-sm cursor-pointer active:scale-95"
-        >
-            <i class="fa-solid fa-gear text-indigo-400"></i>
-            <span>Manutenzione Database</span>
-        </button>
-    </footer>
+        <div class="pt-3 border-t border-borderBg flex items-center gap-2 text-xs overflow-x-auto no-scrollbar" data-view="reviews">
+            <span class="text-slate-400 shrink-0 mr-1">Ordina per</span>
+            <button type="button" class="multi-sort-btn chip" data-field="listenDate" data-default="desc" data-label="Ascolto"></button>
+            <button type="button" class="multi-sort-btn chip" data-field="mark" data-default="desc" data-label="Voto"></button>
+            <button type="button" class="multi-sort-btn chip" data-field="releaseDate" data-default="desc" data-label="Uscita"></button>
+            <button type="button" class="multi-sort-btn chip" data-field="albumName" data-default="asc" data-label="Titolo"></button>
+            <button type="button" class="multi-sort-btn chip" data-field="artistName" data-default="asc" data-label="Artista"></button>
+            <button id="resetSortBtn" type="button" class="shrink-0 ml-auto px-2 py-1.5 text-slate-400 hover:text-heading cursor-pointer">
+                <i class="fa-solid fa-arrow-rotate-left"></i> Ripristina
+            </button>
+        </div>
+    </section>
+
+    <!-- Recensioni -->
+    <section class="space-y-5" data-view="reviews">
+        <div id="albumsGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4"></div>
+
+        <div id="emptyState" class="hidden text-center py-16 card px-4">
+            <p class="text-sm font-semibold text-slate-200">Nessun album da mostrare</p>
+            <p class="text-xs text-slate-400 mt-1">Aggiungi un album o cambia i filtri</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <span id="pageInfo"></span>
+                <label class="flex items-center gap-1.5">Vai a <select id="pageSelect" class="bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-1.5 cursor-pointer"></select></label>
+                <label class="flex items-center gap-1.5">Album per pagina
+                    <select id="pageSizeSelect" class="bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-1.5 cursor-pointer">
+                        <option>15</option><option>25</option><option>50</option><option>100</option><option>250</option><option value="all">Tutti</option>
+                    </select>
+                </label>
+            </div>
+            <div class="flex gap-2 w-full sm:w-auto">
+                <button id="prevPageBtn" type="button" class="btn btn-ghost flex-1"><i class="fa-solid fa-chevron-left text-[10px]"></i> Precedente</button>
+                <button id="nextPageBtn" type="button" class="btn btn-ghost flex-1">Successiva <i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Riepilogo: sotto le recensioni e in testa alle pagine di analisi -->
+    <details id="summaryPanel" class="card group" data-view="reviews stats explore">
+        <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 px-4 py-3 cursor-pointer text-sm">
+            <span class="font-semibold text-heading">Riepilogo</span>
+            <span id="statsScope" class="ml-auto text-xs text-slate-400 text-right"></span>
+            <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition group-open:rotate-180"></i>
+        </summary>
+        <div id="statsTiles" class="px-4 pb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+    </details>
+
+    <section id="statsCharts" class="grid lg:grid-cols-2 gap-4" data-view="stats"></section>
+    <section id="exploreContent" class="space-y-4" data-view="explore"></section>
+    <section id="collectionContent" class="space-y-4" data-view="collection"></section>
+
+    <!-- Report: si stampa solo il documento -->
+    <section class="space-y-4" data-view="report">
+        <div class="card p-3.5 sm:p-4 space-y-3 no-print">
+            <div id="reportKinds" class="flex flex-wrap gap-2">
+                <button type="button" class="chip" data-kind="all">Tutto</button>
+                <button type="button" class="chip" data-kind="year">Anno</button>
+                <button type="button" class="chip" data-kind="quarter">Trimestre</button>
+                <button type="button" class="chip" data-kind="month">Mese</button>
+                <button type="button" class="chip" data-kind="week">Settimana</button>
+                <button type="button" class="chip" data-kind="filtered">Filtri attuali</button>
+            </div>
+            <div class="flex flex-wrap items-end gap-3">
+                <div id="reportPeriodBox" class="flex-1 min-w-[15rem]"><label class="label" for="reportPeriod">Periodo</label>
+                    <div class="flex gap-1.5">
+                        <button type="button" id="reportOlderBtn" class="btn btn-ghost" aria-label="Periodo precedente"><i class="fa-solid fa-chevron-left"></i></button>
+                        <select id="reportPeriod" class="field cursor-pointer"></select>
+                        <button type="button" id="reportNewerBtn" class="btn btn-ghost" aria-label="Periodo successivo"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div></div>
+                <label class="min-w-[11rem]"><span class="label">Dettaglio</span><select id="reportDetail" class="field cursor-pointer"></select></label>
+                <label class="flex items-center gap-2 text-sm text-slate-300 py-2"><input type="checkbox" id="reportFullList" class="accent-indigo-600 h-4 w-4"> Elenco completo</label>
+                <button type="button" id="reportPrintBtn" class="btn btn-primary"><i class="fa-solid fa-file-pdf"></i> Salva in PDF o stampa</button>
+            </div>
+        </div>
+        <div id="reportContent" class="space-y-4"></div>
+    </section>
+
+    <!-- Da ascoltare: album salvati su Spotify -->
+    <section class="space-y-4" data-view="listening">
+        <div class="card p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-slate-400 space-y-1">
+                    <p id="spotifyStatus"></p>
+                    <p id="spotifyWrongHost" class="hidden text-amber-300">
+                        Per collegare Spotify apri l'app da
+                        <a id="spotifyLoginLink" class="underline font-semibold text-indigo-300 hover:text-indigo-200"></a>
+                        e accedi di nuovo. Se l'app è su un altro computer, apri prima il tunnel SSH.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                    <a id="spotifyConnectBtn" href="/api/spotify/login" class="hidden btn btn-primary"><i class="fa-brands fa-spotify"></i> <span id="spotifyConnectLabel">Collega Spotify</span></a>
+                    <button id="spotifySyncBtn" type="button" class="hidden btn btn-primary"><i class="fa-solid fa-rotate"></i> <span id="spotifySyncLabel">Aggiorna</span></button>
+                    <button id="spotifyDisconnectBtn" type="button" class="hidden btn btn-ghost">Scollega</button>
+                </div>
+            </div>
+            <div id="listeningTabs" class="flex flex-wrap gap-2 pt-3 border-t border-borderBg"></div>
+            <input id="listeningSearch" type="text" aria-label="Cerca tra gli album salvati" placeholder="Cerca per titolo o artista..." class="field">
+        </div>
+
+        <div id="listeningGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4"></div>
+        <p id="listeningEmpty" class="hidden text-center py-16 text-sm text-slate-400"></p>
+        <div class="flex justify-center"><button id="listeningMoreBtn" type="button" class="hidden btn btn-ghost">Mostra altri</button></div>
+        <p class="text-xs text-slate-500 text-center">Album e copertine da Spotify, ascolti da stats.fm</p>
+    </section>
+
+    <!-- stats.fm -->
+    <section class="space-y-4" data-view="statsfm">
+        <div id="statsFmRanges" class="flex flex-wrap gap-2">
+            <button type="button" class="chip" data-range="weeks">Ultime 4 settimane</button>
+            <button type="button" class="chip" data-range="months">Ultimi 6 mesi</button>
+            <button type="button" class="chip" data-range="lifetime">Sempre</button>
+        </div>
+        <p id="statsFmMessage" class="text-sm text-slate-400" role="status"></p>
+        <div id="statsFmTiles" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+        <div id="statsFmCharts" class="grid lg:grid-cols-2 gap-4"></div>
+    </section>
 </main>
 
-<!-- Modale Manutenzione Database -->
-<div id="maintenanceModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
-    <div class="bg-cardBg border border-borderBg rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-        <div class="px-5 py-3.5 border-b border-borderBg flex justify-between items-center bg-cardInner/60 shrink-0">
-            <div class="flex items-center gap-2">
-                <div class="h-7 w-7 rounded-lg bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xs">
-                    <i class="fa-solid fa-database"></i>
-                </div>
-                <h3 class="text-sm font-bold text-white">Manutenzione Database</h3>
-            </div>
-            <button id="closeMaintenanceBtn" class="text-slate-400 hover:text-white p-1 cursor-pointer">
-                <i class="fa-solid fa-xmark text-base"></i>
-            </button>
+<footer class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 border-t border-borderBg flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+    <span>Review Manager, archivio personale</span>
+    <button type="button" id="openMaintenanceBtn" class="btn btn-ghost"><i class="fa-solid fa-gear"></i> Manutenzione database</button>
+</footer>
+
+<div id="chartTooltip" class="hidden fixed z-50 pointer-events-none max-w-xs px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs text-slate-100 shadow-xl whitespace-pre-line" role="tooltip"></div>
+
+<!-- Manutenzione -->
+<div id="maintenanceModal" class="hidden modal">
+    <div class="modal-panel max-w-md">
+        <div class="px-5 py-4 border-b border-borderBg flex justify-between items-center">
+            <h3 class="text-sm font-bold text-heading">Manutenzione database</h3>
+            <button id="closeMaintenanceBtn" type="button" aria-label="Chiudi" class="text-slate-400 hover:text-heading p-1 cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
         </div>
-
-        <div class="p-5 space-y-3 overflow-y-auto">
-            <p class="text-xs text-slate-400 leading-relaxed">
-                Gestisci backup, caricamento massivo, generi e azzeramento catalogo.
-            </p>
-
-            <div class="space-y-2.5">
-                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="text-xs font-bold text-slate-200">Import CSV</div>
-                        <div class="text-[11px] text-slate-400 truncate">Carica file recensioni</div>
-                    </div>
-                    <label for="csvFileInput" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg cursor-pointer transition shadow-sm shrink-0">
-                        <i class="fa-solid fa-file-arrow-up"></i> Carica
-                    </label>
+        <div class="px-5 overflow-y-auto divide-y divide-borderBg">
+            <div class="py-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-100">Backup album</p>
+                    <p class="text-xs text-slate-400">Recensioni in CSV</p>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <label for="csvFileInput" class="btn btn-ghost"><i class="fa-solid fa-file-arrow-up"></i> Importa</label>
                     <input type="file" id="csvFileInput" accept=".csv" class="hidden">
-                </div>
-
-                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="text-xs font-bold text-slate-200">Export CSV</div>
-                        <div class="text-[11px] text-slate-400 truncate">Scarica backup completo</div>
-                    </div>
-                    <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium rounded-lg transition shrink-0 cursor-pointer">
-                        <i class="fa-solid fa-file-arrow-down text-emerald-400"></i> Esporta
-                    </button>
-                </div>
-
-                <!-- Gestione Generi -->
-                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="text-xs font-bold text-slate-200">Gestione Generi</div>
-                        <div class="text-[11px] text-slate-400 truncate">Personalizza colori e nomi</div>
-                    </div>
-                    <button id="openGenresListBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-700/60 text-xs font-medium rounded-lg transition shrink-0 cursor-pointer">
-                        <i class="fa-solid fa-palette"></i> Gestisci
-                    </button>
-                </div>
-
-                <div class="p-3 bg-rose-950/20 border border-rose-900/40 rounded-xl flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="text-xs font-bold text-rose-300">Azzera Database</div>
-                        <div class="text-[11px] text-rose-400/80 truncate">Elimina tutti i record</div>
-                    </div>
-                    <button id="resetDbBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 hover:text-white border border-rose-900/80 text-xs font-semibold rounded-lg transition shrink-0 cursor-pointer">
-                        <i class="fa-solid fa-triangle-exclamation"></i> Azzera
-                    </button>
+                    <button id="exportCsvBtn" type="button" class="btn btn-ghost"><i class="fa-solid fa-file-arrow-down"></i> Esporta</button>
                 </div>
             </div>
+            <div class="py-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-100">Backup generi</p>
+                    <p class="text-xs text-slate-400">Nomi e colori in CSV</p>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <label for="genresCsvFileInput" class="btn btn-ghost"><i class="fa-solid fa-file-arrow-up"></i> Importa</label>
+                    <input type="file" id="genresCsvFileInput" accept=".csv" class="hidden">
+                    <button id="exportGenresCsvBtn" type="button" class="btn btn-ghost"><i class="fa-solid fa-file-arrow-down"></i> Esporta</button>
+                </div>
+            </div>
+            <div class="py-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-100">Generi</p>
+                    <p class="text-xs text-slate-400">Cambia nomi e colori</p>
+                </div>
+                <button id="openGenresListBtn" type="button" class="btn btn-ghost"><i class="fa-solid fa-palette"></i> Gestisci</button>
+            </div>
+            <div class="py-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-100">Date di uscita e colori</p>
+                    <p id="enrichmentStatus" class="text-xs text-slate-400"></p>
+                </div>
+                <button id="enrichmentRetryBtn" type="button" class="btn btn-ghost shrink-0"><i class="fa-solid fa-rotate"></i> Riprova</button>
+            </div>
+            <div class="py-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-rose-300">Azzera database</p>
+                    <p class="text-xs text-slate-400">Elimina tutti gli album e i generi</p>
+                </div>
+                <button id="resetDbBtn" type="button" class="btn btn-danger">Azzera</button>
+            </div>
         </div>
-
-        <div class="px-5 py-3 border-t border-borderBg bg-cardInner/30 flex justify-end shrink-0">
-            <button type="button" id="closeMaintenanceFooterBtn" class="w-full sm:w-auto px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition cursor-pointer">Chiudi</button>
+        <div class="px-5 py-3 border-t border-borderBg flex justify-end">
+            <button type="button" id="closeMaintenanceFooterBtn" class="btn btn-ghost">Chiudi</button>
         </div>
     </div>
 </div>
 
-<!-- Modale Gestione Generi (Colore e Nome) -->
-<div id="genresModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
-    <div class="bg-cardBg border border-borderBg rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
-        <div class="px-5 py-3.5 border-b border-borderBg flex justify-between items-center bg-cardInner/60 shrink-0">
-            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                <i class="fa-solid fa-palette text-indigo-400"></i> Gestione Generi Musicali
-            </h3>
-            <button id="closeGenresModalBtn" class="text-slate-400 hover:text-white p-1 cursor-pointer">
-                <i class="fa-solid fa-xmark text-base"></i>
-            </button>
+<!-- Generi -->
+<div id="genresModal" class="hidden modal">
+    <div class="modal-panel max-w-md">
+        <div class="px-5 py-4 border-b border-borderBg flex justify-between items-center">
+            <h3 class="text-sm font-bold text-heading">Generi</h3>
+            <button id="closeGenresModalBtn" type="button" aria-label="Chiudi" class="text-slate-400 hover:text-heading p-1 cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
         </div>
         <div class="p-4 overflow-y-auto flex-1 space-y-2.5" id="genresListContainer"></div>
-        <div class="px-5 py-3 border-t border-borderBg bg-cardInner/30 flex justify-end shrink-0">
-            <button type="button" id="closeGenresModalFooterBtn" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition cursor-pointer">Chiudi</button>
+        <div class="px-5 py-3 border-t border-borderBg flex justify-end">
+            <button type="button" id="closeGenresModalFooterBtn" class="btn btn-ghost">Chiudi</button>
         </div>
     </div>
 </div>
 
-<!-- Modal Nuovo / Modifica Album -->
-<div id="albumModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
-    <div class="bg-cardBg border border-borderBg rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-in fade-in">
-        <div class="px-5 py-3.5 border-b border-borderBg flex justify-between items-center bg-cardInner/60 shrink-0">
-            <h3 id="modalTitle" class="text-sm font-bold text-white">Nuovo Album</h3>
-            <button id="closeModalBtn" class="text-slate-400 hover:text-white p-1 cursor-pointer">
-                <i class="fa-solid fa-xmark text-base"></i>
-            </button>
+<!-- Nuovo / modifica album -->
+<div id="albumModal" class="hidden modal">
+    <div class="modal-panel max-w-lg">
+        <div class="px-5 py-4 border-b border-borderBg flex justify-between items-center">
+            <h3 id="modalTitle" class="text-sm font-bold text-heading">Nuovo album</h3>
+            <button id="closeModalBtn" type="button" aria-label="Chiudi" class="text-slate-400 hover:text-heading p-1 cursor-pointer"><i class="fa-solid fa-xmark text-base"></i></button>
         </div>
-
-        <form id="albumForm" class="p-5 space-y-3.5 overflow-y-auto flex-1">
+        <form id="albumForm" class="p-5 space-y-4 overflow-y-auto flex-1">
             <input type="hidden" id="modalAlbumId">
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Titolo Album *</label>
-                <input type="text" id="modalAlbumName" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" placeholder="Titolo album">
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Artista *</label>
-                <input type="text" id="modalArtistName" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" placeholder="Nome artista">
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block"><span class="label">Titolo *</span><input type="text" id="modalAlbumName" required class="field"></label>
+            <label class="block"><span class="label">Artista *</span><input type="text" id="modalArtistName" required class="field"></label>
+            <div class="grid sm:grid-cols-2 gap-4">
+                <label class="block"><span class="label">Voto (0-10)</span><input type="number" id="modalMark" min="0" max="10" step="0.25" class="field"></label>
+                <label class="block"><span class="label">Data di ascolto</span><input type="date" id="modalListenDate" class="field"></label>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">Genere * (Scegli o digita nuovo)</label>
-                    <input list="availableGenresList" id="modalGenreName" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" placeholder="es. Rock, Shoegaze..." autocomplete="off">
-                    <datalist id="availableGenresList"></datalist>
+                    <label class="label" for="modalGenreSelect">Genere</label>
+                    <select id="modalGenreSelect" class="field cursor-pointer"></select>
+                    <input type="text" id="modalNewGenre" aria-label="Nome del nuovo genere" maxlength="255" placeholder="Nome del nuovo genere" class="hidden field mt-2">
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">Voto (0.00 - 10.00)</label>
-                    <input type="number" id="modalMark" min="0" max="10" step="0.25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" placeholder="es. 8.5">
-                </div>
+                <label class="block"><span class="label">Data di uscita</span><input type="text" id="modalReleaseDate" maxlength="10" class="field" placeholder="Automatica se vuota" title="Per esempio 28/03/1973, 03/1973 o 1973"></label>
             </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">Data Ascolto</label>
-                    <input type="date" id="modalListenDate" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1">Formato Posseduto</label>
-                    <select id="modalOwnedFormat" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-                        <option value="Non Posseduto" selected>Non Posseduto</option>
-                        <option value="Vinyl">Vinyl (Vinile)</option>
-                        <option value="CD">CD</option>
-                    </select>
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">URL Copertina</label>
-                <input type="url" id="modalUrlCover" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" placeholder="https://...">
-            </div>
-
-            <div class="pt-3 flex justify-end gap-2 border-t border-borderBg">
-                <button type="button" id="cancelModalBtn" class="flex-1 sm:flex-initial px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium transition cursor-pointer">Annulla</button>
-                <button type="submit" class="flex-1 sm:flex-initial px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition cursor-pointer">Salva</button>
+            <fieldset>
+                <legend class="label">Supporti fisici posseduti</legend>
+                <div id="modalCopies" class="space-y-2"></div>
+                <button type="button" id="addCopyBtn" class="btn btn-ghost mt-2"><i class="fa-solid fa-plus"></i> Aggiungi supporto</button>
+            </fieldset>
+            <label class="block"><span class="label">URL della copertina</span><input type="url" id="modalUrlCover" class="field" placeholder="https://..."></label>
+            <div class="pt-4 flex justify-end gap-2 border-t border-borderBg">
+                <button type="button" id="cancelModalBtn" class="btn btn-ghost">Annulla</button>
+                <button type="submit" class="btn btn-primary px-5">Salva</button>
             </div>
         </form>
     </div>
 </div>
 
 <script src="/app.js"></script>
+<script src="/period.js"></script>
+<script src="/charts.js"></script>
+<script src="/stats.js"></script>
+<script src="/explore.js"></script>
+<script src="/collection.js"></script>
+<script src="/report.js"></script>
+<script src="/enrichment.js"></script>
+<script src="/statsfm.js"></script>
+<script src="/listening.js"></script>
+<script src="/views.js"></script>
 </body>
 </html>

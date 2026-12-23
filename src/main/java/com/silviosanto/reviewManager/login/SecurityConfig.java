@@ -19,6 +19,11 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/login.html",
                                 "/login",
+                                // Stile, icone e logo servono anche alla pagina di accesso
+                                "/app.css",
+                                "/logo.svg",
+                                "/theme.js",
+                                "/vendor/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**"
