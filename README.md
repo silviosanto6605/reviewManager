@@ -93,18 +93,16 @@ The button next to the profile switches between dark and light theme.
 
 The app, MySQL and phpMyAdmin images are available for 64-bit ARM, so `docker compose up -d --build` works unchanged on a 64-bit Raspberry Pi OS. MySQL 8 does not support 32-bit systems.
 
-To update an existing installation, from the project folder on the Raspberry Pi:
-
-1. Get the new code. Keep the existing `.env` and do not rename the folder: Compose uses its name to find the database.
-2. Optional, for "Da ascoltare" and stats.fm: add the `SPOTIFY_*` and `STATSFM_USER` entries from `.env.example` to `.env`.
-3. Run the checks, which change nothing, and then the update:
+To update an existing installation, from the project folder on the Raspberry Pi, save the database first and then install the new version:
 
 ```bash
-bash scripts/aggiorna.sh --controlla
-bash scripts/aggiorna.sh
+mkdir -p backups
+docker compose exec -T mysql-db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --databases review_manager' > backups/review_manager_$(date +%F).sql
+git pull
+docker compose up -d --build
 ```
 
-The script saves a database backup in `backups/`, builds the new version while the old one keeps running, and compares the number of albums and genres before and after. If the new version does not start, it goes back to the previous one. `bash scripts/aggiorna.sh --indietro` does the same on request.
+Keep the existing `.env` and do not rename the folder: Compose uses its name to find the database. New settings are listed in `.env.example`.
 
 To restore a backup (everything added after it is lost):
 
