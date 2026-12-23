@@ -3,6 +3,7 @@ package com.silviosanto.reviewManager.service;
 import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -13,7 +14,7 @@ public final class AlbumTitleNormalizer {
 
     /** Stesso disco in un'altra edizione: si può togliere. */
     private static final Pattern EDITION = Pattern.compile(
-            "\\b(deluxe|expanded|remaster(ed)?|anniversary|bonus|edition|reissue|explicit|mono|stereo)\\b",
+            "\\b(deluxe|expanded|re-?master(ed)?|anniversary|anniversario|bonus|edition|reissue|explicit|mono|stereo)\\b",
             Pattern.CASE_INSENSITIVE);
 
     /** Registrazione diversa: non si toglie mai in automatico. */
@@ -25,6 +26,9 @@ public final class AlbumTitleNormalizer {
     private static final Pattern DASH_SUFFIX = Pattern.compile("\\s[-–—]\\s[^-–—]*$");
     private static final Pattern TRAILING_EDITION = Pattern.compile(
             "( (super )?deluxe( edition| version)?| (\\d{4} )?remaster(ed)?( \\d{4})?)$");
+
+    private static final List<String> ROMAN = List.of("i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x");
+    private static final Pattern NUMBERED = Pattern.compile("\\b(volume|part) (" + String.join("|", ROMAN) + ")\\b");
 
     private static final Set<String> ARTIST_FILLERS = Set.of("the", "and", "feat", "ft", "featuring", "with");
 
@@ -42,6 +46,12 @@ public final class AlbumTitleNormalizer {
                 .replaceAll("[^\\p{L}\\p{N}]+", " ")
                 .trim();
         return cleaned.isEmpty() ? text.trim().toLowerCase(Locale.ROOT) : cleaned;
+    }
+
+    /** "Vol. II" = "Volume 2", "Main St." = "Main Street": stesse parole scritte in modi diversi. */
+    private static String expandAbbreviations(String normalized) {
+        String text = normalized.replaceAll("\\bvol\\b", "volume").replaceAll("\\bpt\\b", "part").replaceAll("\\bst$", "street");
+        return NUMBERED.matcher(text).replaceAll(m -> m.group(1) + " " + (ROMAN.indexOf(m.group(2)) + 1));
     }
 
     /** "Album (Deluxe Edition)" e "Album - 2011 Remaster" diventano "album"; "Album (Live)" resta distinto. */
@@ -82,7 +92,7 @@ public final class AlbumTitleNormalizer {
         String normalized = normalize(stripped);
         String key = TRAILING_EDITION.matcher(normalized).replaceFirst("").trim();
         // Se non resta nulla, la parola faceva parte del titolo.
-        return key.isEmpty() ? normalize(title) : key;
+        return expandAbbreviations(key.isEmpty() ? normalize(title) : key);
     }
 
     private static String keepOrDrop(MatchResult match, boolean alsoVariants) {

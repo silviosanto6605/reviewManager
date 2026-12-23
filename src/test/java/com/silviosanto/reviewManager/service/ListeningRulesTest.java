@@ -14,18 +14,18 @@ class ListeningRulesTest {
 
     @Test
     void thresholdIsSeventyPercentOfTracks() {
-        assertThat(categorize(null, 7, 10)).isEqualTo(LISTENED);
-        assertThat(categorize(null, 6, 10)).isEqualTo(NEVER_LISTENED);
-        assertThat(categorize(null, 0, 0)).isEqualTo(NEVER_LISTENED);
-        assertThat(categorize(null, null, 10)).isEqualTo(UNKNOWN);
+        assertThat(categorize(null, 7, 10, null)).isEqualTo(LISTENED);
+        assertThat(categorize(null, 6, 10, null)).isEqualTo(NEVER_LISTENED);
+        assertThat(categorize(null, 0, 0, null)).isEqualTo(NEVER_LISTENED);
+        assertThat(categorize(null, null, 10, null)).isEqualTo(UNKNOWN);
     }
 
     @Test
     void onlyMarkedAlbumsAreReviewed() {
         Album album = new Album();
-        assertThat(categorize(album, 0, 10)).isEqualTo(LISTENED);
+        assertThat(categorize(album, 0, 10, null)).isEqualTo(LISTENED);
         album.setMark(0.0);
-        assertThat(categorize(album, 0, 10)).isEqualTo(REVIEWED);
+        assertThat(categorize(album, 0, 10, null)).isEqualTo(REVIEWED);
     }
 
     @Test

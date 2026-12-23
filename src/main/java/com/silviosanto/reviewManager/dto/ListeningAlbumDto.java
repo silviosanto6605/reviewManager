@@ -17,6 +17,10 @@ public record ListeningAlbumDto(
         ListeningCategory category,
         MatchDecision matchDecision,
         AlbumResponseDto review,
-        List<AlbumResponseDto> candidates
+        List<AlbumResponseDto> candidates,
+        /** Altre edizioni salvate dello stesso disco, mostrate in questa scheda. */
+        List<SpotifyEditionDto> otherEditions,
+        boolean keptSeparate,
+        Boolean listenedOverride
 ) {
 }

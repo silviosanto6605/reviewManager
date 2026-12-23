@@ -46,7 +46,10 @@ public class AlbumMatcher {
         String allArtists = AlbumTitleNormalizer.artistKey(album.getArtistName());
         String primaryArtist = AlbumTitleNormalizer.artistKey(album.getPrimaryArtist());
 
-        List<ReviewKeys> exact = reviews.stream()
+        List<ReviewKeys> allowed = album.getExcludedReviews().isEmpty() ? reviews : reviews.stream()
+                .filter(r -> !album.getExcludedReviews().contains(r.album().getId()))
+                .toList();
+        List<ReviewKeys> exact = allowed.stream()
                 .filter(r -> r.title().equals(title))
                 .filter(r -> r.artist().equals(allArtists) || r.artist().equals(primaryArtist))
                 .toList();
@@ -57,7 +60,7 @@ public class AlbumMatcher {
         if (album.getMatchDecision() == MatchDecision.REJECTED) return Match.NONE;
         if (!exact.isEmpty()) return new Match(null, exact.stream().map(ReviewKeys::album).toList());
 
-        List<Album> doubtful = reviews.stream()
+        List<Album> doubtful = allowed.stream()
                 .filter(r -> {
                     boolean sameArtist = r.artist().equals(allArtists) || r.artist().equals(primaryArtist);
                     return sameArtist

@@ -255,6 +255,59 @@ class SpotifyFlowIntegrationTest {
                 .andExpect(jsonPath("$[?(@.spotifyId=='a4')].category").value("NEVER_LISTENED"));
     }
 
+    private Long savedId(String spotifyId) {
+        return spotifyAlbums.findAll().stream().filter(a -> a.getSpotifyId().equals(spotifyId)).findFirst().orElseThrow().getId();
+    }
+
+    private void choose(String path, String body) throws Exception {
+        mockMvc.perform(put("/api/listening/" + path).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void editionsOfTheSameAlbumShareOneCardUntilSeparated() throws Exception {
+        library = new ArrayList<>(List.of(album("b1", "Album Due (Deluxe)", 14), album("b2", "Album Due", 10), album("b3", "Album Due (Live)", 10)));
+        login();
+        mockMvc.perform(post("/api/listening/sync"));
+        mockMvc.perform(get("/api/listening")).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.spotifyId=='b2')].otherEditions[0].spotifyId").value("b1"));
+
+        // Una scelta vale per tutte le edizioni e resta dopo un nuovo sync.
+        choose(savedId("b2") + "/listened", "{\"listened\":false}");
+        mockMvc.perform(put("/api/listening/" + savedId("b1") + "/separate")).andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/listening/sync"));
+        mockMvc.perform(get("/api/listening")).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[?(@.spotifyId=='b1')].category").value("NEVER_LISTENED"))
+                .andExpect(jsonPath("$[?(@.spotifyId=='b2')].category").value("NEVER_LISTENED"));
+
+        mockMvc.perform(delete("/api/listening/" + savedId("b2") + "/separate")).andExpect(status().isNoContent());
+        choose(savedId("b2") + "/listened", "{\"listened\":null}");
+        mockMvc.perform(get("/api/listening")).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.spotifyId=='b2')].category").value("LISTENED"));
+    }
+
+    @Test
+    void wrongAutomaticMatchCanBeRejectedAndLinkedByHand() throws Exception {
+        Album wrong = review("Album Uno", 9.0);
+        login();
+        mockMvc.perform(post("/api/listening/sync"));
+        Long id = savedId("a1");
+        choose(id + "/match", "{\"albumId\":null}");
+        mockMvc.perform(post("/api/listening/sync"));
+        mockMvc.perform(get("/api/listening"))
+                .andExpect(jsonPath("$[?(@.spotifyId=='a1')].category").value("NEVER_LISTENED"))
+                .andExpect(jsonPath("$[?(@.spotifyId=='a1')].candidates[*]").isEmpty());
+
+        // Una recensione aggiunta dopo si abbina ancora da sola; una qualsiasi si collega a mano.
+        Album right = review("Album Uno", 6.0);
+        mockMvc.perform(get("/api/listening")).andExpect(jsonPath("$[?(@.spotifyId=='a1')].review.id").value(right.getId().intValue()));
+        choose(id + "/match", "{\"albumId\":" + wrong.getId() + "}");
+        mockMvc.perform(get("/api/listening")).andExpect(jsonPath("$[?(@.spotifyId=='a1')].review.id").value(wrong.getId().intValue()));
+
+        mockMvc.perform(delete("/api/spotify/connection"));
+        assertThat(spotifyAlbums.count()).isZero();
+        assertThat(albums.count()).isEqualTo(2);
+    }
+
     @Test
     void readsEveryPageAndRemovesUnsavedAlbums() throws Exception {
         login();

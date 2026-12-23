@@ -220,6 +220,18 @@
         <p id="listeningEmpty" class="hidden text-center py-16 text-sm text-slate-400"></p>
         <div class="flex justify-center"><button id="listeningMoreBtn" type="button" class="hidden btn btn-ghost">Mostra altri</button></div>
         <p class="text-xs text-slate-500 text-center">Album e copertine da Spotify, ascolti da stats.fm</p>
+
+        <dialog id="linkDialog" aria-labelledby="linkHeading" class="card w-[min(32rem,calc(100vw-2rem))] p-4 text-slate-200 backdrop:bg-black/60">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 id="linkHeading" class="font-bold text-heading">Collega a una recensione</h2>
+                    <p id="linkTitle" class="text-xs text-slate-400 line-clamp-2 break-words"></p>
+                </div>
+                <form method="dialog"><button class="btn btn-ghost" aria-label="Chiudi"><i class="fa-solid fa-xmark"></i></button></form>
+            </div>
+            <input id="linkSearch" type="text" aria-label="Cerca tra le recensioni" placeholder="Cerca titolo o artista..." class="field my-3">
+            <div id="linkResults" class="space-y-1.5 max-h-[50vh] overflow-y-auto"></div>
+        </dialog>
     </section>
 
     <!-- stats.fm -->

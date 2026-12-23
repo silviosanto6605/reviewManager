@@ -84,11 +84,21 @@ class AlbumMatcherTest {
         album.confirmReview(review);
         assertThat(match(album, review).review()).isSameAs(review);
 
-        album.rejectReviews();
+        album.rejectReviews(List.of());
         assertThat(match(album, review).review()).isNull();
         assertThat(match(album, review).candidates()).isEmpty();
 
         album.clearDecision();
         assertThat(match(album, review).candidates()).hasSize(1);
+    }
+
+    @Test
+    void sameWordsWrittenDifferentlyMatch() {
+        Album volume = review("Vol. 2", "Band", 8.0);
+        assertThat(match(saved("Vol.II", "Band"), volume).review()).isSameAs(volume);
+        assertThat(match(saved("Vol.III", "Band"), volume).review()).isNull();
+
+        Album street = review("Exile on Main St.", "Band", 8.0);
+        assertThat(match(saved("Exile On Main Street (2010 Re-Mastered)", "Band"), street).review()).isSameAs(street);
     }
 }

@@ -32,7 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
         listeningVisible += LISTENING_PAGE_SIZE;
         renderListening();
     });
-    byId('listeningGrid').addEventListener('click', handleMatchClick);
+    byId('listeningGrid').addEventListener('click', handleListeningClick);
+    byId('linkSearch').addEventListener('input', renderLinkResults);
+    byId('linkResults').addEventListener('click', event => {
+        const button = event.target.closest('button[data-review]');
+        if (button) linkReview(Number(button.dataset.review));
+    });
 });
 
 async function loadProfile() {
@@ -160,7 +165,9 @@ function listeningCard(album) {
                 <h3 class="font-bold text-sm text-heading line-clamp-2">${escapeHtml(album.albumName)}</h3>
                 <p class="text-xs text-slate-400 line-clamp-1">${escapeHtml(album.artistName)}</p>
                 <p class="text-[11px] text-slate-400">${streamsText(album)}</p>
+                ${editionsText(album)}
                 ${matchPanel(album)}
+                ${correctionPanel(album)}
             </div>
         </article>`;
 }
@@ -172,10 +179,7 @@ function streamsText(album) {
 }
 
 function matchPanel(album) {
-    const button = (action, label, reviewId = '') => `
-        <button type="button" data-action="${action}" data-id="${album.id}" data-review="${reviewId}"
-                class="w-full text-left px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[11px] text-slate-200 transition cursor-pointer">${label}</button>`;
-
+    const button = (action, label, reviewId) => listeningButton(album, action, label, reviewId);
     if (album.candidates.length > 0) {
         return `<div class="pt-2 space-y-1.5 border-t border-slate-800">
             <p class="text-[11px] text-amber-300 font-semibold">È uno di questi album recensiti?</p>
@@ -183,23 +187,100 @@ function matchPanel(album) {
             ${button('reject', 'No, è un altro album')}
         </div>`;
     }
-    const review = album.review
+    return album.review
         ? `<p class="text-[11px] text-emerald-300">In archivio: ${escapeHtml(album.review.albumName)}${album.review.mark === null ? ', senza voto' : `, voto ${album.review.mark}`}</p>` : '';
-    return review + (album.matchDecision ? button('clear', 'Annulla la scelta sull\'abbinamento') : '');
 }
 
-async function handleMatchClick(event) {
+function listeningButton(album, action, label, reviewId = '') {
+    return `<button type="button" data-action="${action}" data-id="${album.id}" data-review="${reviewId}"
+        class="w-full text-left px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[11px] text-slate-200 transition cursor-pointer">${label}</button>`;
+}
+
+/** Più edizioni salvate dello stesso disco stanno in una scheda sola. */
+function editionsText(album) {
+    if (album.otherEditions.length === 0) return '';
+    const links = album.otherEditions.map(e => `<a href="https://open.spotify.com/album/${encodeURIComponent(e.spotifyId)}" target="_blank" rel="noopener noreferrer"
+        class="underline hover:text-heading">${escapeHtml(e.albumName)}</a>`).join(', ');
+    return `<p class="text-[11px] text-slate-400 break-words">Salvato anche come: ${links}</p>`;
+}
+
+function correctionPanel(album) {
+    const button = (action, label) => listeningButton(album, action, label);
+    const actions = [];
+    if (album.review) actions.push(button('reject', 'Non è questo album'));
+    actions.push(button('link', album.review ? 'Collega a un\'altra recensione' : 'L\'ho già recensito: collega'));
+    if (!album.review) {
+        if (album.listenedOverride !== null) actions.push(button('auto', 'Usa gli ascolti di stats.fm'));
+        else if (album.category === 'LISTENED') actions.push(button('unheard', 'Non l\'ho ascoltato'));
+        else actions.push(button('heard', 'L\'ho già ascoltato'));
+    }
+    if (album.otherEditions.length > 0) actions.push(button('separate', 'Sono dischi diversi: separa'));
+    if (album.keptSeparate) actions.push(button('join', 'Riunisci le edizioni'));
+    if (album.matchDecision) actions.push(button('clear', 'Annulla la scelta sull\'abbinamento'));
+    return `<details class="pt-1">
+        <summary class="text-[11px] text-slate-400 hover:text-heading cursor-pointer">Correggi</summary>
+        <div class="pt-1.5 space-y-1.5">${actions.join('')}</div>
+    </details>`;
+}
+
+let linkingAlbum = null;
+
+function openLinkDialog(album) {
+    linkingAlbum = album;
+    byId('linkTitle').innerText = `${album.albumName}, ${album.artistName}`;
+    byId('linkSearch').value = album.artistName.split(',')[0];
+    renderLinkResults();
+    byId('linkDialog').showModal();
+}
+
+/** Ogni parola cercata deve comparire nel titolo o nell'artista. */
+function renderLinkResults() {
+    const words = byId('linkSearch').value.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = allLoadedAlbums.filter(a => {
+        const text = `${a.albumName} ${a.artistName}`.toLowerCase();
+        return words.length > 0 && words.every(word => text.includes(word));
+    });
+    byId('linkResults').innerHTML = found.slice(0, 30).map(a => `
+        <button type="button" data-review="${a.id}" class="w-full text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-slate-200 cursor-pointer">
+            ${escapeHtml(a.albumName)} <span class="text-slate-400">${escapeHtml(a.artistName)}</span></button>`).join('')
+        || '<p class="text-sm text-slate-400 py-4 text-center">Nessuna recensione trovata.</p>';
+}
+
+async function linkReview(reviewId) {
+    byId('linkDialog').close();
+    try {
+        await callApi(`/api/listening/${linkingAlbum.id}/match`, jsonPut({ albumId: reviewId }));
+        await loadListening();
+    } catch (err) {
+        showNotification(err.message, 'error');
+    }
+}
+
+const jsonPut = body => ({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+const LISTENING_ACTIONS = {
+    confirm: review => ['match', jsonPut({ albumId: Number(review) })],
+    reject: () => ['match', jsonPut({ albumId: null })],
+    clear: () => ['match', { method: 'DELETE' }],
+    heard: () => ['listened', jsonPut({ listened: true })],
+    unheard: () => ['listened', jsonPut({ listened: false })],
+    auto: () => ['listened', jsonPut({ listened: null })],
+    separate: () => ['separate', { method: 'PUT' }],
+    join: () => ['separate', { method: 'DELETE' }]
+};
+
+async function handleListeningClick(event) {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const { action, id, review } = button.dataset;
-    const options = action === 'clear' ? { method: 'DELETE' } : {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ albumId: action === 'confirm' ? Number(review) : null })
-    };
+    if (action === 'link') {
+        openLinkDialog(listeningAlbums.find(a => a.id === Number(id)));
+        return;
+    }
+    const [path, options] = LISTENING_ACTIONS[action](review);
     button.disabled = true;
     try {
-        await callApi(`/api/listening/${id}/match`, options);
+        await callApi(`/api/listening/${id}/${path}`, options);
         await loadListening();
     } catch (err) {
         button.disabled = false;

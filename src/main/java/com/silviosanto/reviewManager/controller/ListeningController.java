@@ -1,5 +1,6 @@
 package com.silviosanto.reviewManager.controller;
 
+import com.silviosanto.reviewManager.dto.ListenedRequestDto;
 import com.silviosanto.reviewManager.dto.ListeningAlbumDto;
 import com.silviosanto.reviewManager.dto.MatchRequestDto;
 import com.silviosanto.reviewManager.dto.SyncResultDto;
@@ -42,6 +43,27 @@ public class ListeningController {
     @Operation(summary = "Conferma una recensione, o nessuna se albumId è nullo")
     public void decideMatch(@PathVariable Long id, @RequestBody MatchRequestDto request) {
         listeningService.decideMatch(id, request.albumId());
+    }
+
+    @PutMapping("/{id}/listened")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Segna come ascoltato o mai sentito; nullo torna agli ascolti di stats.fm")
+    public void setListened(@PathVariable Long id, @RequestBody ListenedRequestDto request) {
+        listeningService.setListened(id, request.listened());
+    }
+
+    @PutMapping("/{id}/separate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Mostra le edizioni come dischi diversi")
+    public void separateEditions(@PathVariable Long id) {
+        listeningService.setSeparate(id, true);
+    }
+
+    @DeleteMapping("/{id}/separate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Riunisce le edizioni dello stesso disco")
+    public void joinEditions(@PathVariable Long id) {
+        listeningService.setSeparate(id, false);
     }
 
     @DeleteMapping("/{id}/match")

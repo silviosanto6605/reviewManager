@@ -66,6 +66,8 @@ If the app runs on another machine, open an SSH tunnel first, replacing the seco
 ssh -L 8080:127.0.0.1:8080 user@host
 ```
 
+Editions of the same album (deluxe, remaster) share one card. "Correggi" on each card fixes mistakes: reject a wrong review, link one by hand, mark the album as listened or not, separate or join editions. These choices survive every sync, but "Scollega" deletes them and the CSV backups do not include them.
+
 Spotify authorizations last 180 days, so the login (and the tunnel) is needed again about every six months. The refresh token is stored encrypted; changing `SPOTIFY_TOKEN_KEY` also requires a new login. "Scollega" deletes the token and all imported Spotify data, but not the reviews.
 
 ## Release Dates and Cover Colors
